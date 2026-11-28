@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rob's Newsdesk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap">
+<style>
+/* Layout: sticky top bar + left section rail (tabs on phones) + story column. Sources carry a lean label; balance mode evens left/right counts. */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --surface-2:#eef1f5; --line:#dde2e8;
+  --fg:#17202b; --fg-2:#4c5868; --fg-3:#7a8595;
+  --accent:#1f5fbf; --accent-soft:#e3ecfa;
+  --left:#3b6fd8; --center:#7a8595; --right:#c8453c; --warn:#a86500;
+  --font-ui:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-head:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --r:10px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#11151b; --surface:#191e26; --surface-2:#222833; --line:#2c3340;
+    --fg:#e8ecf1; --fg-2:#aab3c0; --fg-3:#808a99;
+    --accent:#7eaaf0; --accent-soft:#1f2c44;
+    --left:#7fa3ee; --center:#9aa4b2; --right:#ee8a82; --warn:#e0a650;
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--font-ui);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+[hidden]{display:none!important}
+
+/* Top bar */
+.top{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.top-in{display:flex;align-items:center;gap:16px;padding:10px max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));max-width:1320px;margin:0 auto}
+.brand{display:flex;align-items:baseline;gap:10px;white-space:nowrap}
+.brand b{font-family:var(--font-head);font-size:22px;font-weight:700;letter-spacing:-.01em}
+.brand span{font-size:12px;color:var(--fg-3)}
+.search{flex:1;min-width:0;max-width:620px;margin:0 auto;position:relative}
+.search input{width:100%;height:42px;border-radius:21px;border:1px solid var(--line);background:var(--surface-2);padding:0 16px 0 40px}
+.search svg{position:absolute;left:14px;top:12px;width:18px;height:18px;fill:var(--fg-3)}
+.tools{display:flex;gap:8px;align-items:center}
+.btn{height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:var(--surface);display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;white-space:nowrap}
+.btn:hover{background:var(--surface-2)}
+.btn.on{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
+.btn svg{width:16px;height:16px;fill:currentColor}
+
+/* Shell */
+.shell{display:grid;grid-template-columns:210px minmax(0,1fr);gap:28px;max-width:1320px;margin:0 auto;padding-block:20px 60px;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.rail{position:sticky;top:84px;align-self:start;display:flex;flex-direction:column;gap:2px}
+.rail button{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:9px 14px;border-radius:0 20px 20px 0;font-size:14px;font-weight:500;color:var(--fg-2)}
+.rail button:hover{background:var(--surface-2)}
+.rail button.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.rail button small{font-size:11px;color:var(--fg-3);font-weight:500}
+.rail .note{margin-top:16px;padding:0 14px;font-size:12px;color:var(--fg-3)}
+main{min-width:0}
+
+.dateline{font-family:var(--font-head);font-size:28px;font-weight:600;margin:0 0 2px;text-wrap:balance}
+.subline{color:var(--fg-3);font-size:13px;margin:0 0 20px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--center);display:inline-block;margin-right:6px}
+.status-dot.ok{background:#2e9d5b}.status-dot.busy{background:var(--warn)}
+
+/* Blocks */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.block{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;min-width:0}
+.block.wide{grid-column:1/-1}
+.block-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.block-h h2{margin:0;font-size:17px;font-weight:600;color:var(--accent);display:flex;align-items:center;gap:4px}
+.block-h h2 button{all:unset;cursor:pointer}
+.block-h h2 button:hover{text-decoration:underline}
+
+/* Balance meter */
+.meter{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--fg-3);white-space:nowrap}
+.meter .bar{display:flex;width:90px;height:6px;border-radius:3px;overflow:hidden;background:var(--surface-2)}
+.meter .bar i{display:block;height:100%}
+.meter .warn{color:var(--warn)}
+
+/* Stories */
+.lead{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.lead.noimg,.block:not(.wide) .lead{grid-template-columns:minmax(0,1fr)}
+.lead .img{aspect-ratio:16/9;border-radius:8px;background:var(--surface-2) center/cover no-repeat;max-width:100%}
+.lead h3{font-family:var(--font-head);font-size:22px;line-height:1.25;margin:6px 0 8px;font-weight:600;text-wrap:balance}
+.lead p{margin:0;color:var(--fg-2);font-size:14px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.story{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.story:last-child{border-bottom:0}
+.story h3{font-family:var(--font-head);font-size:16.5px;line-height:1.3;margin:4px 0 0;font-weight:600}
+.story .thumb{width:96px;height:72px;border-radius:8px;background:var(--surface-2) center/cover no-repeat}
+.story p{margin:4px 0 0;color:var(--fg-2);font-size:13.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+a.hl:hover h3{text-decoration:underline;text-underline-offset:3px}
+.meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--fg-3);flex-wrap:wrap}
+.meta img{width:16px;height:16px;border-radius:3px}
+.meta .src{font-weight:600;color:var(--fg-2)}
+.lean{font-size:10.5px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;padding:1px 6px;border-radius:4px;border:1px solid currentColor}
+.lean.L,.lean.LL{color:var(--left)}.lean.C{color:var(--center)}.lean.LR,.lean.R{color:var(--right)}
+.empty{padding:30px 10px;text-align:center;color:var(--fg-3)}
+.skeleton{height:14px;border-radius:4px;background:var(--surface-2);margin:14px 0}
+
+/* Settings */
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);width:min(880px,calc(100vw - 32px));max-height:calc(100vh - 48px);padding:0}
+dialog::backdrop{background:rgba(10,14,20,.45)}
+.dlg-h{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:1}
+.dlg-h h2{margin:0;font-family:var(--font-head);font-size:21px}
+.dlg-b{padding:16px 20px 24px;display:flex;flex-direction:column;gap:22px}
+.dlg-b h3{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--fg-3)}
+.help{font-size:13px;color:var(--fg-2);margin:0 0 10px}
+.sec{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.sec+.sec{margin-top:10px}
+.sec-h{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--surface-2)}
+.sec-h input{flex:1;min-width:0;border:0;background:transparent;font-weight:600}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl td{padding:6px 10px;border-top:1px solid var(--line);vertical-align:middle}
+.tbl td.url{color:var(--fg-3);word-break:break-all;font-size:12px}
+.tbl select{padding:2px 4px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.tbl .st{font-size:11.5px;white-space:nowrap}
+.st.ok{color:#2e9d5b}.st.bad{color:var(--right)}
+.x{all:unset;cursor:pointer;color:var(--fg-3);padding:2px 6px;border-radius:4px}
+.x:hover{color:var(--right);background:var(--surface-2)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row input,.row select,textarea{border:1px solid var(--line);border-radius:8px;background:var(--surface-2);padding:8px 10px;min-width:0}
+.row input{flex:1 1 180px}
+textarea{width:100%;min-height:60px;resize:vertical}
+.scroll{overflow-x:auto}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--fg-2)}
+
+@media (max-width:860px){
+  .shell{grid-template-columns:minmax(0,1fr);gap:14px;padding-top:10px}
+  .rail{position:sticky;top:62px;z-index:10;flex-direction:row;overflow-x:auto;background:var(--bg);padding-block:6px;margin:0 -16px;padding-inline:16px;scrollbar-width:none}
+  .rail button{border-radius:18px;padding:7px 14px;white-space:nowrap}
+  .rail button small,.rail .note{display:none}
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .brand span{display:none}
+}
+@media (max-width:600px){
+  .top-in{flex-wrap:wrap;gap:10px}
+  .search{order:3;flex-basis:100%;max-width:none}
+  .tools{margin-left:auto}
+  .btn .lbl{display:none}
+  .rail{top:114px}
+  .lead{grid-template-columns:minmax(0,1fr)}
+  .lead h3{font-size:20px}
+  .story .thumb{width:76px;height:60px}
+  .block{padding:14px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand"><b>Newsdesk</b><span id="today"></span></div>
+    <label class="search">
+      <svg viewBox="0 0 24 24"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 9.5 16a6.5 6.5 0 0 0 4.2-1.6l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg>
+      <input id="q" type="search" placeholder="Search loaded stories (e.g. OPM, Model Y, Ottawa)" aria-label="Search stories">
+    </label>
+    <div class="tools">
+      <button class="btn on" id="balanceBtn" title="Even out left- and right-leaning stories in every section"><svg viewBox="0 0 24 24"><path d="M12 3l-1 2H5v2h1.3L3 14c0 1.7 1.8 3 4 3s4-1.3 4-3L7.7 7H11v12H7v2h10v-2h-4V7h3.3L13 14c0 1.7 1.8 3 4 3s4-1.3 4-3l-3.3-7H19V5h-6l-1-2zM7 9.2 9 13.5H5L7 9.2zm10 0 2 4.3h-4l2-4.3z"/></svg><span class="lbl">Balanced</span></button>
+      <button class="btn" id="refreshBtn" title="Fetch the latest stories"><svg viewBox="0 0 24 24"><path d="M17.6 6.4A8 8 0 1 0 19.7 14h-2.1a6 6 0 1 1-1.4-6.2L13 11h7V4l-2.4 2.4z"/></svg><span class="lbl">Refresh</span></button>
+      <button class="btn" id="settingsBtn" title="Sources, sections and filters"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.7 7.7 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3h-4l-.4 2.7a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.7 7.7 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.3 7.3 0 0 0 1.7 1L11 21h4l.4-2.7a7.3 7.3 0 0 0 1.7-1l2.5 1 2-3.5L19.4 13zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg><span class="lbl">Manage</span></button>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="rail" id="rail" aria-label="Sections"></nav>
+  <main id="main"></main>
+</div>
+
+<dialog id="dlg">
+  <div class="dlg-h"><h2>Manage your news</h2><button class="btn" id="closeDlg">Done</button></div>
+  <div class="dlg-b">
+    <section>
+      <h3>How balance works</h3>
+      <p class="help">Each source carries a lean label. Ratings come from AllSides where it rates the outlet, otherwise Media Bias/Fact Check (MBFC). Trade and tech press is marked Not rated and counts as center. With <b>Balanced</b> on, each section shows the same number of left-leaning and right-leaning stories, plus all center stories. You can change any label below.</p>
+      <div class="legend"><span><span class="lean L">Left</span> / <span class="lean LL">Lean L</span></span><span><span class="lean C">Center</span></span><span><span class="lean LR">Lean R</span> / <span class="lean R">Right</span></span></div>
+    </section>
+    <section>
+      <h3>Sections and sources</h3>
+      <p class="help">Untick a source to hide it. Status shows the last fetch. Only add free sites; the defaults are all no-subscription.</p>
+      <div id="secList"></div>
+    </section>
+    <section>
+      <h3>Add a source</h3>
+      <p class="help">Paste the site's RSS or Atom feed link. Most news sites have one at <code>/feed</code> or <code>/rss</code>.</p>
+      <form class="row" id="addSrc">
+        <select id="addSec" aria-label="Section"></select>
+        <input id="addName" placeholder="Name, e.g. Federal Times" required>
+        <input id="addUrl" placeholder="Feed URL, https://…" required type="url">
+        <select id="addLean" aria-label="Lean">
+          <option value="NR">Not rated</option><option value="L">Left</option><option value="LL">Lean Left</option><option value="C">Center</option><option value="LR">Lean Right</option><option value="R">Right</option>
+        </select>
+        <button class="btn on" type="submit">Add source</button>
+      </form>
+    </section>
+    <section>
+      <h3>Add a section</h3>
+      <form class="row" id="addSection"><input id="newSecName" placeholder="Section name, e.g. Oracle &amp; ServiceNow" required><button class="btn on" type="submit">Add section</button></form>
+    </section>
+    <section>
+      <h3>Muted words</h3>
+      <p class="help">Hide any story whose headline or summary contains one of these. Separate with commas.</p>
+      <textarea id="muted" placeholder="e.g. celebrity, horoscope, sponsored"></textarea>
+    </section>
+    <section>
+      <h3>Back up or reset</h3>
+      <p class="help">Copy your setup to move it to another computer, or paste a saved setup and load it.</p>
+      <div class="row">
+        <button class="btn" id="copyCfg" type="button">Copy setup</button>
+        <button class="btn" id="loadCfg" type="button">Load pasted setup</button>
+        <button class="btn" id="resetCfg" type="button">Reset to defaults</button>
+        <span id="cfgMsg" class="help" style="margin:0;align-self:center"></span>
+      </div>
+      <textarea id="cfgBox" placeholder="Pasted setup appears here" hidden></textarea>
+    </section>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+/* ---------- Default setup ---------- */
+const DEFAULTS = {
+  version: 1,
+  balanced: true,
+  muted: "",
+  sections: [
+    { id: "top", name: "Top Stories", sources: [
+      { name: "The Hill", url: "https://thehill.com/feed/", lean: "C", rater: "AllSides" },
+      { name: "NewsNation", url: "https://www.newsnationnow.com/feed/", lean: "C", rater: "AllSides" },
+      { name: "Straight Arrow News", url: "https://san.com/feed/", lean: "C", rater: "AllSides" },
+      { name: "NPR", url: "https://feeds.npr.org/1001/rss.xml", lean: "LL", rater: "AllSides" },
+      { name: "CBS News", url: "https://www.cbsnews.com/latest/rss/main", lean: "LL", rater: "AllSides" },
+      { name: "Washington Examiner", url: "https://www.washingtonexaminer.com/feed/", lean: "LR", rater: "AllSides" },
+      { name: "New York Post", url: "https://nypost.com/news/feed/", lean: "LR", rater: "AllSides" }
+    ]},
+    { id: "federal", name: "Federal & GovCon", sources: [
+      { name: "Federal News Network", url: "https://federalnewsnetwork.com/feed/", lean: "NR" },
+      { name: "FedScoop", url: "https://fedscoop.com/feed/", lean: "NR" },
+      { name: "Government Executive", url: "https://www.govexec.com/rss/all/", lean: "NR" },
+      { name: "Nextgov/FCW", url: "https://www.nextgov.com/rss/all/", lean: "NR" },
+      { name: "MeriTalk", url: "https://www.meritalk.com/feed/", lean: "NR" },
+      { name: "Washington Technology", url: "https://www.washingtontechnology.com/rss/all/", lean: "NR" }
+    ]},
+    { id: "canada", name: "Canada", sources: [
+      { name: "CBC News", url: "https://www.cbc.ca/webfeed/rss/rss-canada", lean: "LL", rater: "AllSides" },
+      { name: "Global News", url: "https://globalnews.ca/canada/feed/", lean: "LL", rater: "AllSides" },
+      { name: "CTV News", url: "https://www.ctvnews.ca/rss/ctvnews-ca-canada-public-rss-1.822284", lean: "NR" },
+      { name: "Juno News", url: "https://www.junonews.com/feed", lean: "R", rater: "MBFC (as True North)" }
+    ]},
+    { id: "ev", name: "Tesla & EVs", sources: [
+      { name: "Electrek · Tesla", url: "https://electrek.co/guides/tesla/feed/", lean: "NR" },
+      { name: "Teslarati", url: "https://www.teslarati.com/feed/", lean: "NR" },
+      { name: "Not a Tesla App", url: "https://www.notateslaapp.com/rss", lean: "NR" },
+      { name: "Drive Tesla Canada", url: "https://driveteslacanada.ca/feed/", lean: "NR" },
+      { name: "InsideEVs", url: "https://insideevs.com/rss/articles/all/", lean: "NR" },
+      { name: "Electrek", url: "https://electrek.co/feed/", lean: "NR" },
+      { name: "CleanTechnica", url: "https://cleantechnica.com/feed/", lean: "NR" }
+    ]},
+    { id: "tech", name: "Technology", sources: [
+      { name: "Ars Technica", url: "https://feeds.arstechnica.com/arstechnica/index", lean: "NR" },
+      { name: "TechCrunch", url: "https://techcrunch.com/feed/", lean: "NR" },
+      { name: "Engadget", url: "https://www.engadget.com/rss.xml", lean: "NR" },
+      { name: "ZDNET", url: "https://www.zdnet.com/news/rss.xml", lean: "NR" },
+      { name: "The Register", url: "https://www.theregister.com/headlines.atom", lean: "NR" }
+    ]},
+    { id: "world", name: "World", sources: [
+      { name: "BBC World", url: "https://feeds.bbci.co.uk/news/world/rss.xml", lean: "C", rater: "AllSides" },
+      { name: "DW", url: "https://rss.dw.com/rdf/rss-en-world", lean: "NR" },
+      { name: "NPR World", url: "https://feeds.npr.org/1004/rss.xml", lean: "LL", rater: "AllSides" },
+      { name: "New York Post · World", url: "https://nypost.com/world-news/feed/", lean: "LR", rater: "AllSides" }
+    ]}
+  ]
+};
+const LEAN_NAME = { L:"Left", LL:"Lean L", C:"Center", LR:"Lean R", R:"Right", NR:"" };
+const side = l => (l === "L" || l === "LL") ? "left" : (l === "LR" || l === "R") ? "right" : "center";
+
+/* ---------- Storage (safe) ---------- */
+const store = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+let cfg = store.get("nd.cfg", null) || structuredClone(DEFAULTS);
+const saveCfg = () => store.set("nd.cfg", cfg);
+let cache = store.get("nd.cache", {});      // url -> {items, t, ok, err}
+let method = store.get("nd.method", {});    // url -> index of fetch method that worked
+let view = store.get("nd.view", "home");
+let query = "";
+
+/* ---------- Fetching ---------- */
+// Browsers block reading most news feeds directly, so the page tries the feed
+// itself first, then free public relay services that add the needed headers.
+const METHODS = [
+  { name: "direct",    url: u => u, json: false },
+  { name: "allorigins",url: u => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u), json: false },
+  { name: "codetabs",  url: u => "https://api.codetabs.com/v1/proxy/?quest=" + encodeURIComponent(u), json: false },
+  { name: "rss2json",  url: u => "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(u), json: true }
+];
+async function fetchWithTimeout(url, ms){
+  const c = new AbortController(); const t = setTimeout(() => c.abort(), ms);
+  try { const r = await fetch(url, { signal: c.signal, cache: "no-store" }); if (!r.ok) throw new Error("HTTP " + r.status); return await r.text(); }
+  finally { clearTimeout(t); }
+}
+async function loadFeed(src){
+  const start = method[src.url] ?? 0;
+  const order = [start, ...METHODS.map((_, i) => i).filter(i => i !== start)];
+  let lastErr = "";
+  for (const i of order){
+    const m = METHODS[i];
+    try {
+      const text = await fetchWithTimeout(m.url(src.url), i === 0 ? 6000 : 12000);
+      const items = m.json ? parseJson(text) : parseXml(text);
+      if (!items.length) throw new Error("no stories found");
+      method[src.url] = i;
+      return items;
+    } catch (e){ lastErr = e.name === "AbortError" ? "timed out" : (e.message || "failed"); }
+  }
+  throw new Error(lastErr || "could not load");
+}
+
+/* ---------- Parsing ---------- */
+const htmlToText = s => { if (!s) return ""; const d = new DOMParser().parseFromString(s, "text/html"); return (d.body.textContent || "").replace(/\s+/g, " ").trim(); };
+const firstImg = s => { if (!s) return ""; const m = s.match(/<img[^>]+src=["']([^"']+)["']/i); return m ? m[1] : ""; };
+const tag = (el, name) => { const n = el.getElementsByTagName(name)[0]; return n ? n.textContent.trim() : ""; };
+function parseXml(text){
+  const doc = new DOMParser().parseFromString(text, "text/xml");
+  if (doc.getElementsByTagName("parsererror").length) throw new Error("not a feed");
+  let nodes = [...doc.getElementsByTagName("item")];
+  const atom = !nodes.length;
+  if (atom) nodes = [...doc.getElementsByTagName("entry")];
+  return nodes.slice(0, 40).map(n => {
+    let link = "";
+    if (atom){
+      const ls = [...n.getElementsByTagName("link")];
+      const alt = ls.find(l => (l.getAttribute("rel") || "alternate") === "alternate") || ls[0];
+      link = alt ? alt.getAttribute("href") : "";
+    } else link = tag(n, "link") || tag(n, "guid");
+    const rawDesc = tag(n, "description") || tag(n, "summary") || tag(n, "content");
+    const encoded = tag(n, "content:encoded");
+    let img = "";
+    for (const t of ["media:content", "media:thumbnail"]){
+      for (const m of n.getElementsByTagName(t)){
+        const u = m.getAttribute("url"); const ty = m.getAttribute("type") || m.getAttribute("medium") || "image";
+        if (u && /image/i.test(ty)) { img = u; break; }
+      }
+      if (img) break;
+    }
+    if (!img){ const enc = n.getElementsByTagName("enclosure")[0]; if (enc && /image/i.test(enc.getAttribute("type") || "")) img = enc.getAttribute("url") || ""; }
+    if (!img) img = firstImg(encoded) || firstImg(rawDesc);
+    const date = tag(n, "pubDate") || tag(n, "dc:date") || tag(n, "published") || tag(n, "updated");
+    return { title: htmlToText(tag(n, "title")), link: (link || "").trim(), desc: htmlToText(rawDesc).slice(0, 320), img, t: Date.parse(date) || 0 };
+  }).filter(i => i.title && /^https?:\/\//.test(i.link));
+}
+function parseJson(text){
+  const j = JSON.parse(text);
+  if (j.status !== "ok") throw new Error(j.message || "relay refused");
+  return (j.items || []).map(i => ({
+    title: htmlToText(i.title), link: i.link, desc: htmlToText(i.description).slice(0, 320),
+    img: i.thumbnail || (i.enclosure && /image/.test(i.enclosure.type || "") ? i.enclosure.link : "") || firstImg(i.content || i.description),
+    t: Date.parse((i.pubDate || "").replace(" ", "T") + "Z") || 0
+  })).filter(i => i.title && /^https?:\/\//.test(i.link || ""));
+}
+
+/* ---------- Refresh ---------- */
+let busy = false;
+async function refreshAll(){
+  if (busy) return; busy = true; renderStatus();
+  const all = cfg.sections.flatMap(s => s.sources.filter(x => x.on !== false));
+  let i = 0;
+  const worker = async () => {
+    while (i < all.length){
+      const src = all[i++];
+      try { const items = await loadFeed(src); cache[src.url] = { items, t: Date.now(), ok: true }; }
+      catch (e){ cache[src.url] = { ...(cache[src.url] || { items: [] }), ok: false, err: e.message, t: Date.now() }; }
+      render();
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, worker));
+  busy = false; store.set("nd.cache", cache); store.set("nd.method", method); store.set("nd.last", Date.now());
+  render(); if (dlg.open) renderSettings();
+}
+
+/* ---------- Building section lists ---------- */
+const mutedList = () => cfg.muted.split(",").map(w => w.trim().toLowerCase()).filter(Boolean);
+const normTitle = t => t.toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").slice(0, 70);
+function storiesFor(sec){
+  const muted = mutedList(); const seen = new Set(); const out = [];
+  for (const src of sec.sources){
+    if (src.on === false) continue;
+    const c = cache[src.url]; if (!c || !c.items) continue;
+    for (const it of c.items){
+      const key = normTitle(it.title);
+      if (seen.has(it.link) || seen.has(key)) continue;
+      const hay = (it.title + " " + it.desc).toLowerCase();
+      if (muted.some(w => hay.includes(w))) continue;
+      seen.add(it.link); seen.add(key);
+      out.push({ ...it, src: src.name, lean: src.lean || "NR", host: hostOf(src.url, it.link) });
+    }
+  }
+  out.sort((a, b) => b.t - a.t);
+  return out;
+}
+// Balanced view: same number of left and right stories, all center stories,
+// then interleave so no single side or outlet stacks up at the top.
+function balance(list){
+  const b = { left: [], center: [], right: [] };
+  list.forEach(s => b[side(s.lean)].push(s));
+  const counts = { left: b.left.length, center: b.center.length, right: b.right.length };
+  let note = "";
+  if (cfg.balanced && (counts.left || counts.right)){
+    let cap = Math.min(counts.left, counts.right);
+    if (cap === 0){ cap = 3; note = counts.left ? "No right-leaning stories loaded" : "No left-leaning stories loaded"; }
+    b.left = b.left.slice(0, cap); b.right = b.right.slice(0, cap);
+  }
+  const shown = { left: b.left.length, center: b.center.length, right: b.right.length };
+  let merged;
+  if (cfg.balanced){
+    merged = [];
+    const max = Math.max(b.left.length, b.center.length, b.right.length);
+    for (let k = 0; k < max; k++) for (const s of ["center", "left", "right"]) if (b[s][k]) merged.push(b[s][k]);
+  } else merged = list;
+  // spread out outlets: avoid same source twice in a row near the top
+  const res = []; const pool = merged.slice();
+  while (pool.length){
+    const last = res[res.length - 1];
+    let idx = pool.findIndex(s => !last || s.src !== last.src);
+    if (idx > 6 || idx < 0) idx = 0;
+    res.push(pool.splice(idx, 1)[0]);
+  }
+  return { list: res, shown, note };
+}
+
+/* ---------- Helpers ---------- */
+function hostOf(feedUrl, link){ try { return new URL(link || feedUrl).hostname.replace(/^www\./, ""); } catch { return ""; } }
+function ago(t){
+  if (!t) return "";
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return "just now"; if (m < 60) return m + " min ago";
+  const h = Math.round(m / 60); if (h < 24) return h + (h === 1 ? " hour ago" : " hours ago");
+  const d = Math.round(h / 24); if (d < 7) return d + (d === 1 ? " day ago" : " days ago");
+  return new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+function h(tagName, attrs = {}, ...kids){
+  const el = document.createElement(tagName);
+  for (const [k, v] of Object.entries(attrs)){
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v; else if (k === "text") el.textContent = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "style") el.style.cssText = v; else el.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(c));
+  return el;
+}
+const safeImg = u => /^https?:\/\//.test(u || "") ? u : "";
+const bgUrl = u => `background-image:url("${u.replace(/["\\\n]/g, "")}")`;
+
+function metaRow(s){
+  return h("div", { class: "meta" },
+    h("img", { src: "https://icons.duckduckgo.com/ip3/" + s.host + ".ico", alt: "", loading: "lazy", onerror(){ this.remove(); } }),
+    h("span", { class: "src", text: s.src }),
+    s.lean !== "NR" ? h("span", { class: "lean " + s.lean, text: LEAN_NAME[s.lean], title: "Source lean rating" }) : null,
+    s.t ? h("span", { text: ago(s.t) }) : null);
+}
+function leadCard(s){
+  const img = safeImg(s.img);
+  return h("a", { class: "lead hl" + (img ? "" : " noimg"), href: s.link, target: "_blank", rel: "noopener noreferrer" },
+    img ? h("div", { class: "img", style: bgUrl(img), role: "img", "aria-label": "" }) : null,
+    h("div", {}, metaRow(s), h("h3", { text: s.title }), s.desc ? h("p", { text: s.desc }) : null));
+}
+function storyRow(s, withDesc){
+  const img = safeImg(s.img);
+  return h("a", { class: "story hl", href: s.link, target: "_blank", rel: "noopener noreferrer" },
+    h("div", { style: "min-width:0" }, metaRow(s), h("h3", { text: s.title }), withDesc && s.desc ? h("p", { text: s.desc }) : null),
+    img ? h("div", { class: "thumb", style: bgUrl(img) }) : h("span"));
+}
+function meter(shown, note){
+  const tot = shown.left + shown.center + shown.right;
+  if (!tot) return h("span");
+  const pct = n => (n / tot * 100).toFixed(1) + "%";
+  return h("div", { class: "meter", title: `${shown.left} left-leaning · ${shown.center} center or not rated · ${shown.right} right-leaning` },
+    note ? h("span", { class: "warn", text: note }) : h("span", { text: `L ${shown.left} · C ${shown.center} · R ${shown.right}` }),
+    h("span", { class: "bar" },
+      h("i", { style: `width:${pct(shown.left)};background:var(--left)` }),
+      h("i", { style: `width:${pct(shown.center)};background:var(--center)` }),
+      h("i", { style: `width:${pct(shown.right)};background:var(--right)` })));
+}
+const hasPolitical = sec => sec.sources.some(s => s.on !== false && side(s.lean || "NR") !== "center");
+
+/* ---------- Rendering ---------- */
+const main = document.getElementById("main"), rail = document.getElementById("rail");
+function renderRail(){
+  rail.replaceChildren(
+    h("button", { class: view === "home" ? "active" : "", onclick: () => go("home") }, "Your briefing"),
+    ...cfg.sections.map(sec => h("button", { class: view === sec.id ? "active" : "", onclick: () => go(sec.id) },
+      sec.name, h("small", { text: String(storiesFor(sec).length || "") }))),
+    h("div", { class: "note", text: "Free sources only. Click Manage to add, remove or relabel them." })
+  );
+}
+function go(v){ view = v; store.set("nd.view", v); document.getElementById("q").value = ""; query = ""; render(); window.scrollTo({ top: 0 }); }
+function header(title){
+  const last = store.get("nd.last", 0);
+  const srcs = cfg.sections.flatMap(s => s.sources.filter(x => x.on !== false));
+  const ok = srcs.filter(s => cache[s.url] && cache[s.url].ok).length;
+  return [
+    h("h1", { class: "dateline", text: title }),
+    h("p", { class: "subline", id: "status" },
+      h("span", {}, h("span", { class: "status-dot " + (busy ? "busy" : ok ? "ok" : "") }), busy ? "Fetching latest stories…" : last ? "Updated " + ago(last) : "Not loaded yet"),
+      h("span", { text: `${ok} of ${srcs.length} sources loaded` }),
+      h("span", { text: cfg.balanced ? "Balanced view on" : "Balanced view off" }))
+  ];
+}
+function renderStatus(){ const s = document.getElementById("status"); if (s) s.replaceWith(header("")[1]); }
+function skeleton(){ return h("div", {}, ...[90, 70, 80, 60].map(w => h("div", { class: "skeleton", style: `width:${w}%` }))); }
+
+function render(){
+  renderRail();
+  if (query) return renderSearch();
+  if (view === "home") return renderHome();
+  const sec = cfg.sections.find(s => s.id === view);
+  if (!sec){ view = "home"; return renderHome(); }
+  const { list, shown, note } = balance(storiesFor(sec));
+  const block = h("div", { class: "block wide" },
+    h("div", { class: "block-h" }, h("h2", { text: sec.name }), hasPolitical(sec) ? meter(shown, note) : h("span")),
+    list.length ? [leadCard(list[0]), ...list.slice(1, 60).map(s => storyRow(s, true))] : (busy ? skeleton() : h("div", { class: "empty", text: "No stories yet. Press Refresh, or check this section's sources under Manage." })));
+  main.replaceChildren(...header(sec.name), block);
+}
+function renderHome(){
+  const d = new Date();
+  const title = d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+  const blocks = cfg.sections.map((sec, i) => {
+    const { list, shown, note } = balance(storiesFor(sec));
+    const n = i === 0 ? 6 : 4;
+    return h("section", { class: "block" + (i === 0 ? " wide" : "") },
+      h("div", { class: "block-h" },
+        h("h2", {}, h("button", { onclick: () => go(sec.id), text: sec.name + " ›" })),
+        hasPolitical(sec) ? meter(shown, note) : h("span")),
+      list.length ? [leadCard(list[0]), ...list.slice(1, n).map(s => storyRow(s, false))] : (busy ? skeleton() : h("div", { class: "empty", text: "No stories loaded." })));
+  });
+  main.replaceChildren(...header(title), h("div", { class: "grid" }, ...blocks));
+}
+function renderSearch(){
+  const q = query.toLowerCase();
+  const hits = cfg.sections.flatMap(storiesFor).filter(s => (s.title + " " + s.desc).toLowerCase().includes(q));
+  const uniq = [...new Map(hits.map(s => [s.link, s])).values()].sort((a, b) => b.t - a.t);
+  main.replaceChildren(...header(`Results for “${query}”`),
+    h("div", { class: "block" }, uniq.length ? uniq.slice(0, 80).map(s => storyRow(s, true)) : h("div", { class: "empty", text: "No loaded stories match. Try a shorter word." })));
+}
+
+/* ---------- Settings ---------- */
+const dlg = document.getElementById("dlg");
+function renderSettings(){
+  const list = document.getElementById("secList");
+  list.replaceChildren(...cfg.sections.map((sec, si) => h("div", { class: "sec" },
+    h("div", { class: "sec-h" },
+      h("input", { value: sec.name, "aria-label": "Section name", id: "secname-" + sec.id, onchange(){ sec.name = this.value.trim() || sec.name; saveCfg(); render(); } }),
+      si > 0 ? h("button", { class: "x", type: "button", title: "Move up", onclick(){ [cfg.sections[si - 1], cfg.sections[si]] = [cfg.sections[si], cfg.sections[si - 1]]; saveCfg(); renderSettings(); render(); } }, "↑") : null,
+      h("button", { class: "x", type: "button", title: "Delete section", onclick(){ if (this.dataset.armed){ cfg.sections.splice(si, 1); saveCfg(); renderSettings(); render(); } else { this.dataset.armed = 1; this.textContent = "Click again to delete"; } } }, "Delete")),
+    h("div", { class: "scroll" }, h("table", { class: "tbl" }, h("tbody", {}, ...sec.sources.map((src, xi) => {
+      const c = cache[src.url];
+      return h("tr", {},
+        h("td", { style: "width:28px" }, h("input", { type: "checkbox", checked: src.on !== false, id: `on-${sec.id}-${xi}`, "aria-label": "Show " + src.name, onchange(){ src.on = this.checked; saveCfg(); render(); } })),
+        h("td", { style: "font-weight:600" }, src.name),
+        h("td", {}, h("select", { "aria-label": "Lean of " + src.name, id: `lean-${sec.id}-${xi}`, onchange(){ src.lean = this.value; src.rater = "you"; saveCfg(); render(); } },
+          ...["NR", "L", "LL", "C", "LR", "R"].map(v => h("option", { value: v, selected: (src.lean || "NR") === v }, v === "NR" ? "Not rated" : { L: "Left", LL: "Lean Left", C: "Center", LR: "Lean Right", R: "Right" }[v]))),
+          src.rater ? h("div", { style: "font-size:11px;color:var(--fg-3);margin-top:2px", text: "per " + src.rater }) : null),
+        h("td", { class: "url", text: src.url }),
+        h("td", { class: "st " + (c ? (c.ok ? "ok" : "bad") : "") , text: c ? (c.ok ? `✓ ${c.items.length} stories` : "✗ " + (c.err || "failed")) : "—" }),
+        h("td", {}, h("button", { class: "x", type: "button", title: "Remove source", onclick(){ sec.sources.splice(xi, 1); saveCfg(); renderSettings(); render(); } }, "✕")));
+    })))))));
+  const sel = document.getElementById("addSec");
+  sel.replaceChildren(...cfg.sections.map(s => h("option", { value: s.id, selected: s.id === view }, s.name)));
+  document.getElementById("muted").value = cfg.muted;
+}
+document.getElementById("settingsBtn").onclick = () => { renderSettings(); dlg.showModal(); };
+document.getElementById("closeDlg").onclick = () => dlg.close();
+document.getElementById("muted").addEventListener("input", e => { cfg.muted = e.target.value; saveCfg(); render(); });
+document.getElementById("addSrc").addEventListener("submit", e => {
+  e.preventDefault();
+  const sec = cfg.sections.find(s => s.id === document.getElementById("addSec").value);
+  const url = document.getElementById("addUrl").value.trim();
+  if (!sec || !/^https?:\/\//.test(url)) return;
+  const src = { name: document.getElementById("addName").value.trim(), url, lean: document.getElementById("addLean").value, rater: "you" };
+  sec.sources.push(src); saveCfg(); e.target.reset(); renderSettings();
+  loadFeed(src).then(items => { cache[url] = { items, t: Date.now(), ok: true }; }).catch(err => { cache[url] = { items: [], ok: false, err: err.message }; })
+    .finally(() => { store.set("nd.cache", cache); renderSettings(); render(); });
+});
+document.getElementById("addSection").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = document.getElementById("newSecName").value.trim(); if (!name) return;
+  cfg.sections.push({ id: "s" + Date.now().toString(36), name, sources: [] });
+  saveCfg(); e.target.reset(); renderSettings(); render();
+});
+const cfgMsg = document.getElementById("cfgMsg"), cfgBox = document.getElementById("cfgBox");
+document.getElementById("copyCfg").onclick = () => {
+  const text = JSON.stringify(cfg, null, 1);
+  navigator.clipboard.writeText(text).then(() => cfgMsg.textContent = "Setup copied. Paste it into a note to keep it.")
+    .catch(() => { cfgBox.hidden = false; cfgBox.value = text; cfgBox.select(); cfgMsg.textContent = "Copy the selected text below."; });
+};
+document.getElementById("loadCfg").onclick = () => {
+  if (cfgBox.hidden){ cfgBox.hidden = false; cfgBox.value = ""; cfgBox.focus(); cfgMsg.textContent = "Paste your setup below, then click Load pasted setup again."; return; }
+  try { const c = JSON.parse(cfgBox.value); if (!Array.isArray(c.sections)) throw 0; cfg = c; saveCfg(); cfgMsg.textContent = "Setup loaded."; cfgBox.hidden = true; renderSettings(); render(); refreshAll(); }
+  catch { cfgMsg.textContent = "That text isn't a valid setup. Copy it again from the other computer."; }
+};
+document.getElementById("resetCfg").onclick = function(){
+  if (!this.dataset.armed){ this.dataset.armed = 1; this.textContent = "Click again to reset"; return; }
+  delete this.dataset.armed; this.textContent = "Reset to defaults";
+  cfg = structuredClone(DEFAULTS); saveCfg(); cfgMsg.textContent = "Defaults restored."; renderSettings(); render(); refreshAll();
+};
+
+/* ---------- Top bar ---------- */
+const balanceBtn = document.getElementById("balanceBtn");
+const syncBalance = () => balanceBtn.classList.toggle("on", !!cfg.balanced);
+balanceBtn.onclick = () => { cfg.balanced = !cfg.balanced; saveCfg(); syncBalance(); render(); };
+document.getElementById("refreshBtn").onclick = refreshAll;
+let qt; document.getElementById("q").addEventListener("input", e => { clearTimeout(qt); qt = setTimeout(() => { query = e.target.value.trim(); render(); }, 150); });
+document.getElementById("today").textContent = new Date().toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+
+/* ---------- Start ---------- */
+syncBalance();
+render();
+const last = store.get("nd.last", 0);
+if (Date.now() - last > 5 * 60 * 1000) refreshAll();
+setInterval(() => { if (!document.hidden) refreshAll(); }, 15 * 60 * 1000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - store.get("nd.last", 0) > 15 * 60 * 1000) refreshAll(); });
+</script>
+</body>
+</html>
