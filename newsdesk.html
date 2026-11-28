@@ -13,7 +13,7 @@
   --bg:#f6f7f9; --surface:#ffffff; --surface-2:#eef1f5; --line:#dde2e8;
   --fg:#17202b; --fg-2:#4c5868; --fg-3:#7a8595;
   --accent:#1f5fbf; --accent-soft:#e3ecfa;
-  --left:#3b6fd8; --center:#7a8595; --right:#c8453c; --warn:#a86500;
+  --left:#3b6fd8; --center:#7a8595; --right:#c8453c; --warn:#a86500; --sun:#e39b17; --rain:#3b82c4;
   --font-ui:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --font-head:"Source Serif 4",Georgia,"Times New Roman",serif;
   --r:10px;
@@ -24,7 +24,7 @@
     --bg:#11151b; --surface:#191e26; --surface-2:#222833; --line:#2c3340;
     --fg:#e8ecf1; --fg-2:#aab3c0; --fg-3:#808a99;
     --accent:#7eaaf0; --accent-soft:#1f2c44;
-    --left:#7fa3ee; --center:#9aa4b2; --right:#ee8a82; --warn:#e0a650;
+    --left:#7fa3ee; --center:#9aa4b2; --right:#ee8a82; --warn:#e0a650; --sun:#f2b94b; --rain:#7cb3e8;
     color-scheme:dark;
   }
 }
@@ -102,6 +102,37 @@ a.hl:hover h3{text-decoration:underline;text-underline-offset:3px}
 .empty{padding:30px 10px;text-align:center;color:var(--fg-3)}
 .skeleton{height:14px;border-radius:4px;background:var(--surface-2);margin:14px 0}
 
+/* Weather */
+.wx{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;margin-bottom:22px}
+.wx:empty{display:none}
+.wxc{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.wxc.away{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.wx-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;color:var(--fg-3)}
+.wx-h b{font-size:13px;color:var(--fg);font-weight:600}
+.wx-tag{font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--accent);margin-right:6px}
+.wx-now{display:flex;align-items:center;gap:12px}
+.wx-now svg{width:44px;height:44px;flex:none}
+.wx-temp{font-family:var(--font-head);font-size:38px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.wx-cond{font-size:14px;font-weight:500}
+.wx-sub{font-size:12px;color:var(--fg-2);font-variant-numeric:tabular-nums}
+.wx-days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;border-top:1px solid var(--line);padding-top:8px;text-align:center;font-size:12px;font-variant-numeric:tabular-nums}
+.wx-days div{display:flex;flex-direction:column;align-items:center;gap:2px}
+.wx-days svg{width:22px;height:22px}
+.wx-days .d{color:var(--fg-3);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.wx-days .lo{color:var(--fg-3)}
+.wx-days .pp{color:var(--rain);font-size:10.5px;min-height:14px}
+.wx-note{font-size:12px;color:var(--fg-3);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.linkbtn{all:unset;cursor:pointer;color:var(--accent);font-weight:500}
+.linkbtn:hover{text-decoration:underline}
+.ico-sun{fill:var(--sun);stroke:var(--sun)}
+.ico-cloud{fill:var(--fg-3)}
+.ico-rain{stroke:var(--rain);fill:none}
+.ico-snow{fill:var(--rain)}
+.ico-bolt{fill:var(--sun)}
+.geo-res{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.geo-res button{all:unset;cursor:pointer;padding:6px 10px;border-radius:6px;font-size:13px}
+.geo-res button:hover{background:var(--surface-2)}
+
 /* Settings */
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);width:min(880px,calc(100vw - 32px));max-height:calc(100vh - 48px);padding:0}
 dialog::backdrop{background:rgba(10,14,20,.45)}
@@ -170,12 +201,23 @@ textarea{width:100%;min-height:60px;resize:vertical}
 
 <div class="shell">
   <nav class="rail" id="rail" aria-label="Sections"></nav>
-  <main id="main"></main>
+  <div style="min-width:0"><div class="wx" id="wx" aria-label="Weather"></div><main id="main"></main></div>
 </div>
 
 <dialog id="dlg">
   <div class="dlg-h"><h2>Manage your news</h2><button class="btn" id="closeDlg">Done</button></div>
   <div class="dlg-b">
+    <section>
+      <h3>Weather</h3>
+      <p class="help">Home: <b id="homeName"></b>. When you're more than about 40 km from home, a second card shows the weather where you are. Your device asks once for permission to use your location.</p>
+      <form class="row" id="homeForm">
+        <input id="homeSearch" placeholder="Change home: type a city or ZIP code" aria-label="Search for a home city">
+        <button class="btn" type="submit">Search</button>
+        <select id="wxUnits" aria-label="Temperature units"><option value="F">°F, mph</option><option value="C">°C, km/h</option></select>
+        <label class="btn" style="cursor:pointer"><input type="checkbox" id="wxAway"> Show weather where I am</label>
+      </form>
+      <div class="geo-res" id="homeResults"></div>
+    </section>
     <section>
       <h3>How balance works</h3>
       <p class="help">Each source carries a lean label. Ratings come from AllSides where it rates the outlet, otherwise Media Bias/Fact Check (MBFC). Trade and tech press is marked Not rated and counts as center. With <b>Balanced</b> on, each section shows the same number of left-leaning and right-leaning stories, plus all center stories. You can change any label below.</p>
@@ -229,6 +271,7 @@ const DEFAULTS = {
   version: 1,
   balanced: true,
   muted: "",
+  weather: { home: { name: "Chantilly, VA", lat: 38.8943, lon: -77.4311 }, away: true, units: "F" },
   sections: [
     { id: "top", name: "Top Stories", sources: [
       { name: "The Hill", url: "https://thehill.com/feed/", lean: "C", rater: "AllSides" },
@@ -286,6 +329,7 @@ const store = {
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
 let cfg = store.get("nd.cfg", null) || structuredClone(DEFAULTS);
+if (!cfg.weather) cfg.weather = structuredClone(DEFAULTS.weather);
 const saveCfg = () => store.set("nd.cfg", cfg);
 let cache = store.get("nd.cache", {});      // url -> {items, t, ok, err}
 let method = store.get("nd.method", {});    // url -> index of fetch method that worked
@@ -381,6 +425,7 @@ async function refreshAll(){
     }
   };
   await Promise.all(Array.from({ length: 6 }, worker));
+  loadWeather(true);
   busy = false; store.set("nd.cache", cache); store.set("nd.method", method); store.set("nd.last", Date.now());
   render(); if (dlg.open) renderSettings();
 }
@@ -575,6 +620,9 @@ function renderSettings(){
   const sel = document.getElementById("addSec");
   sel.replaceChildren(...cfg.sections.map(s => h("option", { value: s.id, selected: s.id === view }, s.name)));
   document.getElementById("muted").value = cfg.muted;
+  document.getElementById("homeName").textContent = cfg.weather.home.name;
+  document.getElementById("wxUnits").value = cfg.weather.units;
+  document.getElementById("wxAway").checked = cfg.weather.away !== false;
 }
 document.getElementById("settingsBtn").onclick = () => { renderSettings(); dlg.showModal(); };
 document.getElementById("closeDlg").onclick = () => dlg.close();
@@ -609,7 +657,7 @@ document.getElementById("loadCfg").onclick = () => {
 document.getElementById("resetCfg").onclick = function(){
   if (!this.dataset.armed){ this.dataset.armed = 1; this.textContent = "Click again to reset"; return; }
   delete this.dataset.armed; this.textContent = "Reset to defaults";
-  cfg = structuredClone(DEFAULTS); saveCfg(); cfgMsg.textContent = "Defaults restored."; renderSettings(); render(); refreshAll();
+  cfg = structuredClone(DEFAULTS); saveCfg(); cfgMsg.textContent = "Defaults restored."; wxCache = {}; renderSettings(); render(); refreshAll();
 };
 
 /* ---------- Top bar ---------- */
@@ -620,13 +668,161 @@ document.getElementById("refreshBtn").onclick = refreshAll;
 let qt; document.getElementById("q").addEventListener("input", e => { clearTimeout(qt); qt = setTimeout(() => { query = e.target.value.trim(); render(); }, 150); });
 document.getElementById("today").textContent = new Date().toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 
+/* ---------- Weather ---------- */
+// Forecasts: Open-Meteo (free, no key). Place names for your current spot: BigDataCloud (free, no key).
+const WX_TEXT = {0:"Clear",1:"Mostly clear",2:"Partly cloudy",3:"Cloudy",45:"Fog",48:"Freezing fog",51:"Light drizzle",53:"Drizzle",55:"Heavy drizzle",56:"Freezing drizzle",57:"Freezing drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",66:"Freezing rain",67:"Freezing rain",71:"Light snow",73:"Snow",75:"Heavy snow",77:"Snow grains",80:"Showers",81:"Showers",82:"Heavy showers",85:"Snow showers",86:"Heavy snow showers",95:"Thunderstorms",96:"Storms with hail",99:"Storms with hail"};
+function wxKind(c, day){
+  if (c <= 1) return day === 0 ? "moon" : "sun";
+  if (c === 2) return "partly"; if (c === 3) return "cloud"; if (c === 45 || c === 48) return "fog";
+  if ((c >= 71 && c <= 77) || c === 85 || c === 86) return "snow"; if (c >= 95) return "storm"; return "rain";
+}
+const CLOUD = '<path class="ico-cloud" d="M7 19h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.2 11.2 3.9 3.9 0 0 0 7 19z"/>';
+const SUNRAYS = (cx, cy, r) => [0,45,90,135,180,225,270,315].map(a => { const t = a * Math.PI / 180; return `<line x1="${(cx + Math.cos(t) * (r + 2)).toFixed(1)}" y1="${(cy + Math.sin(t) * (r + 2)).toFixed(1)}" x2="${(cx + Math.cos(t) * (r + 4)).toFixed(1)}" y2="${(cy + Math.sin(t) * (r + 4)).toFixed(1)}" stroke-width="1.6" stroke-linecap="round"/>`; }).join("");
+const ICONS = {
+  sun: `<g class="ico-sun"><circle cx="12" cy="12" r="4.5"/>${SUNRAYS(12, 12, 4.5)}</g>`,
+  moon: '<path class="ico-sun" d="M15.5 3.5a8.5 8.5 0 1 0 5 13.6A7 7 0 0 1 15.5 3.5z"/>',
+  partly: `<g class="ico-sun"><circle cx="8.5" cy="8" r="3.2"/>${SUNRAYS(8.5, 8, 3.2)}</g><g transform="translate(2 2) scale(.9)">${CLOUD}</g>`,
+  cloud: CLOUD,
+  fog: `<g transform="translate(0 -3)">${CLOUD}</g><g class="ico-rain" stroke-width="1.6" stroke-linecap="round"><line x1="4" y1="19.5" x2="20" y2="19.5"/><line x1="6" y1="22" x2="18" y2="22"/></g>`,
+  rain: `<g transform="translate(0 -3)">${CLOUD}</g><g class="ico-rain" stroke-width="1.8" stroke-linecap="round"><line x1="8" y1="18.5" x2="7" y2="21.5"/><line x1="12" y1="18.5" x2="11" y2="21.5"/><line x1="16" y1="18.5" x2="15" y2="21.5"/></g>`,
+  snow: `<g transform="translate(0 -3)">${CLOUD}</g><g class="ico-snow"><circle cx="8" cy="20" r="1.2"/><circle cx="12" cy="21.5" r="1.2"/><circle cx="16" cy="20" r="1.2"/></g>`,
+  storm: `<g transform="translate(0 -3)">${CLOUD}</g><path class="ico-bolt" d="M12.5 15.5 9.5 20h2.6l-1 3.5 3.6-5h-2.6l1-3z"/>`
+};
+function wxIcon(kind, label){
+  const span = document.createElement("span");
+  span.innerHTML = `<svg viewBox="0 0 24 24" role="img" aria-label="${label || ""}">${ICONS[kind] || CLOUD}</svg>`;
+  return span.firstChild;
+}
+let wxCache = store.get("nd.wx", {});        // "home"/"away" -> {data, t, key}
+let wxPos = store.get("nd.pos", null);        // {lat, lon, name, t}
+let wxGeoState = "unknown";                   // unknown | ok | denied | unavailable
+function kmBetween(a, b){
+  const R = 6371, rad = x => x * Math.PI / 180;
+  const dLat = rad(b.lat - a.lat), dLon = rad(b.lon - a.lon);
+  const q = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(q));
+}
+async function getJson(url){ const t = await fetchWithTimeout(url, 12000); return JSON.parse(t); }
+async function fetchForecast(place){
+  const C = cfg.weather.units === "C";
+  const u = "https://api.open-meteo.com/v1/forecast?latitude=" + place.lat + "&longitude=" + place.lon +
+    "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day,relative_humidity_2m" +
+    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+    "&timezone=auto&forecast_days=6" + (C ? "&wind_speed_unit=kmh" : "&temperature_unit=fahrenheit&wind_speed_unit=mph");
+  return getJson(u);
+}
+function locate(){
+  return new Promise(resolve => {
+    if (!navigator.geolocation){ wxGeoState = "unavailable"; return resolve(null); }
+    navigator.geolocation.getCurrentPosition(
+      p => { wxGeoState = "ok"; resolve({ lat: +p.coords.latitude.toFixed(3), lon: +p.coords.longitude.toFixed(3) }); },
+      e => { wxGeoState = e.code === 1 ? "denied" : "unavailable"; resolve(null); },
+      { enableHighAccuracy: false, timeout: 12000, maximumAge: 30 * 60 * 1000 });
+  });
+}
+async function placeName(pos){
+  try {
+    const j = await getJson("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=" + pos.lat + "&longitude=" + pos.lon + "&localityLanguage=en");
+    const town = j.city || j.locality || "";
+    const region = j.countryCode === "US" ? (j.principalSubdivisionCode || "").split("-")[1] : (j.countryCode === "CA" ? (j.principalSubdivisionCode || "").split("-")[1] : j.countryName);
+    return [town, region].filter(Boolean).join(", ") || "Your location";
+  } catch { return "Your location"; }
+}
+let wxLoading = false;
+async function loadWeather(force, askLocation){
+  if (wxLoading) return; wxLoading = true;
+  try {
+    const home = cfg.weather.home, key = cfg.weather.units + home.lat + "," + home.lon;
+    const fresh = c => c && c.key === key && Date.now() - c.t < 20 * 60 * 1000;
+    if (force || !fresh(wxCache.home)){
+      try { wxCache.home = { data: await fetchForecast(home), t: Date.now(), key }; } catch {}
+    }
+    if (cfg.weather.away !== false){
+      const pos = await locate();
+      if (pos){
+        const moved = !wxPos || kmBetween(pos, wxPos) > 5;
+        if (moved) wxPos = { ...pos, name: await placeName(pos), t: Date.now() };
+        if (kmBetween(pos, home) > 40){
+          const akey = cfg.weather.units + wxPos.lat + "," + wxPos.lon;
+          if (force || moved || !(wxCache.away && wxCache.away.key === akey && Date.now() - wxCache.away.t < 20 * 60 * 1000)){
+            try { wxCache.away = { data: await fetchForecast(wxPos), t: Date.now(), key: akey }; } catch {}
+          }
+        } else delete wxCache.away;
+        store.set("nd.pos", wxPos);
+      }
+    } else delete wxCache.away;
+    store.set("nd.wx", wxCache);
+  } finally { wxLoading = false; renderWeather(); }
+}
+function wxCard(label, name, c, isAway){
+  const d = c.data, cur = d.current, daily = d.daily;
+  const deg = Math.round(cur.temperature_2m) + "°", wind = cfg.weather.units === "C" ? " km/h" : " mph";
+  const cond = WX_TEXT[cur.weather_code] || "—";
+  const localTime = (() => {
+    const utc = Date.now() + new Date().getTimezoneOffset() * 60000;
+    return new Date(utc + d.utc_offset_seconds * 1000).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  })();
+  const days = daily.time.slice(1, 6).map((t, i) => {
+    const k = i + 1, pp = daily.precipitation_probability_max ? daily.precipitation_probability_max[k] : null;
+    const dt = new Date(t + "T12:00:00");
+    return h("div", {},
+      h("span", { class: "d", text: dt.toLocaleDateString(undefined, { weekday: "short" }) }),
+      wxIcon(wxKind(daily.weather_code[k], 1), WX_TEXT[daily.weather_code[k]]),
+      h("span", {}, h("b", { text: Math.round(daily.temperature_2m_max[k]) + "°" }), " ", h("span", { class: "lo", text: Math.round(daily.temperature_2m_min[k]) + "°" })),
+      h("span", { class: "pp", text: pp >= 20 ? pp + "%" : "" }));
+  });
+  const todayPP = daily.precipitation_probability_max ? daily.precipitation_probability_max[0] : null;
+  return h("div", { class: "wxc" + (isAway ? " away" : "") },
+    h("div", { class: "wx-h" },
+      h("span", {}, h("span", { class: "wx-tag", text: label }), h("b", { text: name })),
+      h("span", { text: (isAway ? "Local time " + localTime + " · " : "") + "Updated " + ago(c.t) })),
+    h("div", { class: "wx-now" },
+      wxIcon(wxKind(cur.weather_code, cur.is_day), cond),
+      h("div", { class: "wx-temp", text: deg }),
+      h("div", {},
+        h("div", { class: "wx-cond", text: cond }),
+        h("div", { class: "wx-sub", text: `H ${Math.round(daily.temperature_2m_max[0])}° · L ${Math.round(daily.temperature_2m_min[0])}° · Feels ${Math.round(cur.apparent_temperature)}°` }),
+        h("div", { class: "wx-sub", text: `Wind ${Math.round(cur.wind_speed_10m)}${wind}` + (todayPP != null ? ` · Rain ${todayPP}%` : "") + ` · Humidity ${cur.relative_humidity_2m}%` }))),
+    h("div", { class: "wx-days" }, days));
+}
+function renderWeather(){
+  const box = document.getElementById("wx"); const cards = [];
+  if (wxCache.away && wxCache.away.data && cfg.weather.away !== false && wxPos) cards.push(wxCard("Where you are", wxPos.name, wxCache.away, true));
+  if (wxCache.home && wxCache.home.data) cards.push(wxCard("Home", cfg.weather.home.name, wxCache.home, false));
+  else if (!wxLoading) cards.push(h("div", { class: "wxc" }, h("div", { class: "wx-note" }, "Weather for " + cfg.weather.home.name + " couldn't load.", h("button", { class: "linkbtn", onclick: () => loadWeather(true), text: "Try again" }))));
+  if (cfg.weather.away !== false && wxGeoState === "denied" && cards.length)
+    cards[cards.length - 1].append(h("div", { class: "wx-note", text: "Location is off for this site, so only home weather shows. Turn it on in your browser's site settings to see weather where you are." }));
+  box.replaceChildren(...cards);
+}
+document.getElementById("homeForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const q = document.getElementById("homeSearch").value.trim(); const out = document.getElementById("homeResults");
+  if (!q) return;
+  out.replaceChildren(h("span", { class: "help", text: "Searching…" }));
+  try {
+    const j = await getJson("https://geocoding-api.open-meteo.com/v1/search?count=6&language=en&format=json&name=" + encodeURIComponent(q));
+    const res = j.results || [];
+    out.replaceChildren(...(res.length ? res.map(r => {
+      const label = [r.name, r.country_code === "US" || r.country_code === "CA" ? r.admin1 : null, r.country_code === "US" ? null : r.country].filter(Boolean).join(", ");
+      return h("button", { type: "button", text: label, onclick(){
+        cfg.weather.home = { name: label, lat: +r.latitude.toFixed(4), lon: +r.longitude.toFixed(4) };
+        saveCfg(); out.replaceChildren(h("span", { class: "help", text: "Home set to " + label + "." })); renderSettings(); loadWeather(true);
+      } });
+    }) : [h("span", { class: "help", text: "No places found. Try the city name without the state." })]));
+  } catch { out.replaceChildren(h("span", { class: "help", text: "Search didn't respond. Check your connection and try again." })); }
+});
+document.getElementById("wxUnits").addEventListener("change", e => { cfg.weather.units = e.target.value; saveCfg(); loadWeather(true); });
+document.getElementById("wxAway").addEventListener("change", e => { cfg.weather.away = e.target.checked; saveCfg(); loadWeather(true); });
+
 /* ---------- Start ---------- */
 syncBalance();
 render();
+loadWeather(false);
+renderWeather();
 const last = store.get("nd.last", 0);
 if (Date.now() - last > 5 * 60 * 1000) refreshAll();
 setInterval(() => { if (!document.hidden) refreshAll(); }, 15 * 60 * 1000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - store.get("nd.last", 0) > 15 * 60 * 1000) refreshAll(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden){ loadWeather(false); if (Date.now() - store.get("nd.last", 0) > 15 * 60 * 1000) refreshAll(); } });
 </script>
 </body>
 </html>
