@@ -41,6 +41,12 @@ button{cursor:pointer}
 .top{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
 .top-in{display:flex;align-items:center;gap:16px;padding:10px max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));max-width:1320px;margin:0 auto}
 .brand{display:flex;align-items:baseline;gap:10px;white-space:nowrap}
+.railbtn{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:inline-flex;align-items:center;justify-content:center;color:var(--fg-2)}
+.railbtn:hover{background:var(--surface-2)}
+.railbtn svg{width:18px;height:18px;fill:currentColor;transition:transform .2s ease}
+body.rail-off .railbtn svg{transform:rotate(180deg)}
+body.rail-off .rail{display:none}
+body.rail-off .shell{grid-template-columns:minmax(0,1fr)}
 .brand b{font-family:var(--font-head);font-size:22px;font-weight:700;letter-spacing:-.01em}
 .brand span{font-size:12px;color:var(--fg-3)}
 .search{flex:1;min-width:0;max-width:620px;margin:0 auto;position:relative}
@@ -186,6 +192,7 @@ textarea{width:100%;min-height:60px;resize:vertical}
 
 <header class="top">
   <div class="top-in">
+    <button class="railbtn" id="railBtn" type="button" aria-controls="rail" aria-expanded="true" title="Hide sections"><svg viewBox="0 0 24 24"><path d="M15.4 6.4 14 5l-7 7 7 7 1.4-1.4L9.8 12z"/></svg></button>
     <div class="brand"><b>Newsdesk</b><span id="today"></span></div>
     <label class="search">
       <svg viewBox="0 0 24 24"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 9.5 16a6.5 6.5 0 0 0 4.2-1.6l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg>
@@ -706,6 +713,15 @@ document.getElementById("resetCfg").onclick = function(){
 
 /* ---------- Top bar ---------- */
 const balanceBtn = document.getElementById("balanceBtn");
+const railBtn = document.getElementById("railBtn");
+function setRail(open){
+  document.body.classList.toggle("rail-off", !open);
+  railBtn.setAttribute("aria-expanded", String(open));
+  railBtn.title = open ? "Hide sections" : "Show sections";
+  store.set("nd.rail", open);
+}
+setRail(store.get("nd.rail", true));
+railBtn.onclick = () => setRail(document.body.classList.contains("rail-off"));
 const syncBalance = () => balanceBtn.classList.toggle("on", !!cfg.balanced);
 balanceBtn.onclick = () => { cfg.balanced = !cfg.balanced; saveCfg(); syncBalance(); render(); };
 document.getElementById("refreshBtn").onclick = refreshAll;
