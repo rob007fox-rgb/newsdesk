@@ -268,7 +268,7 @@ textarea{width:100%;min-height:60px;resize:vertical}
 "use strict";
 /* ---------- Default setup ---------- */
 const DEFAULTS = {
-  version: 1,
+  version: 2,
   balanced: true,
   muted: "",
   weather: { home: { name: "Chantilly, VA", lat: 38.8943, lon: -77.4311 }, away: true, units: "F" },
@@ -312,6 +312,16 @@ const DEFAULTS = {
       { name: "ZDNET", url: "https://www.zdnet.com/news/rss.xml", lean: "NR" },
       { name: "The Register", url: "https://www.theregister.com/headlines.atom", lean: "NR" }
     ]},
+    { id: "sports", name: "Sports", boost: "Canadiens, Habs", sources: [
+      { name: "Eyes On The Prize · Habs", url: "https://www.eyesontheprize.com/rss/current.xml", lean: "NR", priority: true },
+      { name: "All Habs", url: "https://www.allhabs.net/feed/", lean: "NR", priority: true },
+      { name: "ESPN · NHL", url: "https://www.espn.com/espn/rss/nhl/news", lean: "NR" },
+      { name: "CBS Sports · NHL", url: "https://www.cbssports.com/rss/headlines/nhl/", lean: "NR" },
+      { name: "ESPN · NFL", url: "https://www.espn.com/espn/rss/nfl/news", lean: "NR", match: "Commanders" },
+      { name: "CBS Sports · NFL", url: "https://www.cbssports.com/rss/headlines/nfl/", lean: "NR", match: "Commanders" },
+      { name: "Commanders Wire", url: "https://commanderswire.usatoday.com/feed/", lean: "NR", limit: 2 },
+      { name: "Hogs Haven · Commanders", url: "https://www.hogshaven.com/rss/current.xml", lean: "NR", limit: 2 }
+    ]},
     { id: "world", name: "World", sources: [
       { name: "BBC World", url: "https://feeds.bbci.co.uk/news/world/rss.xml", lean: "C", rater: "AllSides" },
       { name: "DW", url: "https://rss.dw.com/rdf/rss-en-world", lean: "NR" },
@@ -330,6 +340,14 @@ const store = {
 };
 let cfg = store.get("nd.cfg", null) || structuredClone(DEFAULTS);
 if (!cfg.weather) cfg.weather = structuredClone(DEFAULTS.weather);
+// Add sections introduced in later versions without disturbing the user's own setup.
+if (!cfg.seen) cfg.seen = ["top", "federal", "canada", "ev", "tech", "world"];
+DEFAULTS.sections.forEach((d, i) => {
+  if (cfg.seen.includes(d.id)) return;
+  cfg.seen.push(d.id);
+  if (!cfg.sections.some(s => s.id === d.id)) cfg.sections.splice(Math.min(i, cfg.sections.length), 0, structuredClone(d));
+});
+store.set("nd.cfg", cfg);
 const saveCfg = () => store.set("nd.cfg", cfg);
 let cache = store.get("nd.cache", {});      // url -> {items, t, ok, err}
 let method = store.get("nd.method", {});    // url -> index of fetch method that worked
@@ -435,19 +453,27 @@ const mutedList = () => cfg.muted.split(",").map(w => w.trim().toLowerCase()).fi
 const normTitle = t => t.toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").slice(0, 70);
 function storiesFor(sec){
   const muted = mutedList(); const seen = new Set(); const out = [];
+  const words = str => (str || "").split(",").map(w => w.trim().toLowerCase()).filter(Boolean);
+  const boost = words(sec.boost);
   for (const src of sec.sources){
     if (src.on === false) continue;
     const c = cache[src.url]; if (!c || !c.items) continue;
+    const only = words(src.match); let n = 0;
     for (const it of c.items){
       const key = normTitle(it.title);
       if (seen.has(it.link) || seen.has(key)) continue;
       const hay = (it.title + " " + it.desc).toLowerCase();
       if (muted.some(w => hay.includes(w))) continue;
-      seen.add(it.link); seen.add(key);
-      out.push({ ...it, src: src.name, lean: src.lean || "NR", host: hostOf(src.url, it.link) });
+      if (only.length && !only.some(w => hay.includes(w))) continue;
+      if (src.limit && n >= src.limit) break;
+      seen.add(it.link); seen.add(key); n++;
+      const boosted = !!src.priority || (boost.length > 0 && boost.some(w => hay.includes(w)));
+      out.push({ ...it, src: src.name, lean: src.lean || "NR", host: hostOf(src.url, it.link), boosted });
     }
   }
-  out.sort((a, b) => b.t - a.t);
+  // Stories that mention a section's priority words rank as if 12 hours newer.
+  const score = s => s.t + (s.boosted ? 12 * 3600e3 : 0);
+  out.sort((a, b) => score(b) - score(a));
   return out;
 }
 // Balanced view: same number of left and right stories, all center stories,
@@ -603,13 +629,18 @@ function renderSettings(){
   list.replaceChildren(...cfg.sections.map((sec, si) => h("div", { class: "sec" },
     h("div", { class: "sec-h" },
       h("input", { value: sec.name, "aria-label": "Section name", id: "secname-" + sec.id, onchange(){ sec.name = this.value.trim() || sec.name; saveCfg(); render(); } }),
+      h("input", { value: sec.boost || "", placeholder: "Put stories with these words first", "aria-label": "Priority words for " + sec.name, id: "boost-" + sec.id, style: "font-weight:400;font-size:12.5px;border:1px solid var(--line);border-radius:6px;padding:4px 8px;background:var(--surface)", onchange(){ sec.boost = this.value; saveCfg(); render(); } }),
       si > 0 ? h("button", { class: "x", type: "button", title: "Move up", onclick(){ [cfg.sections[si - 1], cfg.sections[si]] = [cfg.sections[si], cfg.sections[si - 1]]; saveCfg(); renderSettings(); render(); } }, "↑") : null,
       h("button", { class: "x", type: "button", title: "Delete section", onclick(){ if (this.dataset.armed){ cfg.sections.splice(si, 1); saveCfg(); renderSettings(); render(); } else { this.dataset.armed = 1; this.textContent = "Click again to delete"; } } }, "Delete")),
     h("div", { class: "scroll" }, h("table", { class: "tbl" }, h("tbody", {}, ...sec.sources.map((src, xi) => {
       const c = cache[src.url];
       return h("tr", {},
         h("td", { style: "width:28px" }, h("input", { type: "checkbox", checked: src.on !== false, id: `on-${sec.id}-${xi}`, "aria-label": "Show " + src.name, onchange(){ src.on = this.checked; saveCfg(); render(); } })),
-        h("td", { style: "font-weight:600" }, src.name),
+        h("td", { style: "font-weight:600" }, src.name,
+          h("input", { value: src.match || "", placeholder: "Only stories mentioning…", "aria-label": "Only show stories from " + src.name + " that mention", id: `match-${sec.id}-${xi}`, style: "display:block;margin-top:3px;font-weight:400;font-size:12px;width:100%;min-width:150px;border:1px solid var(--line);border-radius:6px;padding:3px 6px;background:var(--surface)", onchange(){ src.match = this.value; saveCfg(); render(); } }),
+          h("label", { style: "display:flex;gap:5px;align-items:center;font-size:11.5px;font-weight:400;color:var(--fg-2);margin-top:3px" },
+            h("input", { type: "checkbox", checked: !!src.priority, id: `prio-${sec.id}-${xi}`, onchange(){ src.priority = this.checked; saveCfg(); render(); } }), "Priority source (rank first)"),
+          src.limit ? h("div", { style: "font-size:11px;color:var(--fg-3);font-weight:400", text: "Up to " + src.limit + " stories" }) : null),
         h("td", {}, h("select", { "aria-label": "Lean of " + src.name, id: `lean-${sec.id}-${xi}`, onchange(){ src.lean = this.value; src.rater = "you"; saveCfg(); render(); } },
           ...["NR", "L", "LL", "C", "LR", "R"].map(v => h("option", { value: v, selected: (src.lean || "NR") === v }, v === "NR" ? "Not rated" : { L: "Left", LL: "Lean Left", C: "Center", LR: "Lean Right", R: "Right" }[v]))),
           src.rater ? h("div", { style: "font-size:11px;color:var(--fg-3);margin-top:2px", text: "per " + src.rater }) : null),
@@ -657,7 +688,7 @@ document.getElementById("loadCfg").onclick = () => {
 document.getElementById("resetCfg").onclick = function(){
   if (!this.dataset.armed){ this.dataset.armed = 1; this.textContent = "Click again to reset"; return; }
   delete this.dataset.armed; this.textContent = "Reset to defaults";
-  cfg = structuredClone(DEFAULTS); saveCfg(); cfgMsg.textContent = "Defaults restored."; wxCache = {}; renderSettings(); render(); refreshAll();
+  cfg = structuredClone(DEFAULTS); cfg.seen = DEFAULTS.sections.map(s => s.id); saveCfg(); cfgMsg.textContent = "Defaults restored."; wxCache = {}; renderSettings(); render(); refreshAll();
 };
 
 /* ---------- Top bar ---------- */
