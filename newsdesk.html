@@ -139,6 +139,28 @@ a.hl:hover h3{text-decoration:underline;text-underline-offset:3px}
 .geo-res button{all:unset;cursor:pointer;padding:6px 10px;border-radius:6px;font-size:13px}
 .geo-res button:hover{background:var(--surface-2)}
 
+/* Read, hide, section refresh */
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:start;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item > .story{border-bottom:0}
+.item.lead-item{margin-bottom:4px}
+.item > .lead{border-bottom:0;margin-bottom:0}
+.hide{all:unset;cursor:pointer;width:30px;height:30px;margin-top:8px;border-radius:50%;display:grid;place-items:center;color:var(--fg-3)}
+.hide:hover{background:var(--surface-2);color:var(--right)}
+.hide:focus-visible{outline:2px solid var(--accent)}
+.hide svg{width:14px;height:14px;fill:currentColor}
+.item.read h3{color:var(--fg-3);font-weight:500}
+.item.read .thumb,.item.read .img{opacity:.6}
+.readtag{font-size:10.5px;font-weight:600;color:var(--fg-3);letter-spacing:.04em;text-transform:uppercase}
+.sec-tools{display:flex;align-items:center;gap:10px;margin-left:auto}
+.secref{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;color:var(--fg-2);padding:4px 10px;border:1px solid var(--line);border-radius:14px;white-space:nowrap}
+.secref:hover{background:var(--surface-2)}
+.secref svg{width:14px;height:14px;fill:currentColor}
+.secref.spin svg{animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:22px;font-size:13.5px;display:flex;gap:14px;align-items:center;z-index:50;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100vw - 32px)}
+.toast button{all:unset;cursor:pointer;font-weight:600;color:var(--accent-soft)}
+
 /* Settings */
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);width:min(880px,calc(100vw - 32px));max-height:calc(100vh - 48px);padding:0}
 dialog::backdrop{background:rgba(10,14,20,.45)}
@@ -264,6 +286,7 @@ textarea{width:100%;min-height:60px;resize:vertical}
         <button class="btn" id="copyCfg" type="button">Copy setup</button>
         <button class="btn" id="loadCfg" type="button">Load pasted setup</button>
         <button class="btn" id="resetCfg" type="button">Reset to defaults</button>
+        <button class="btn" id="unhide" type="button">Show hidden stories again</button>
         <span id="cfgMsg" class="help" style="margin:0;align-self:center"></span>
       </div>
       <textarea id="cfgBox" placeholder="Pasted setup appears here" hidden></textarea>
@@ -369,6 +392,12 @@ if ((cfg.rev || 0) < 3){
 }
 store.set("nd.cfg", cfg);
 const saveCfg = () => store.set("nd.cfg", cfg);
+// Stories you've opened (shown dimmed) and stories you've hidden or cleared (removed).
+const readSet = new Set(store.get("nd.read", []));
+const hiddenSet = new Set(store.get("nd.hidden", []));
+const keepLast = (set, n) => [...set].slice(-n);
+const saveRead = () => store.set("nd.read", keepLast(readSet, 3000));
+const saveHidden = () => store.set("nd.hidden", keepLast(hiddenSet, 4000));
 let cache = store.get("nd.cache", {});      // url -> {items, t, ok, err}
 let method = store.get("nd.method", {});    // url -> index of fetch method that worked
 let view = store.get("nd.view", "home");
@@ -481,7 +510,7 @@ function storiesFor(sec){
     const only = words(src.match); let n = 0;
     for (const it of c.items){
       const key = normTitle(it.title);
-      if (seen.has(it.link) || seen.has(key)) continue;
+      if (seen.has(it.link) || seen.has(key) || hiddenSet.has(it.link)) continue;
       const hay = (it.title + " " + it.desc).toLowerCase();
       if (muted.some(w => hay.includes(w))) continue;
       if (only.length && !only.some(w => hay.includes(w))) continue;
@@ -555,19 +584,65 @@ function metaRow(s){
     h("img", { src: "https://icons.duckduckgo.com/ip3/" + s.host + ".ico", alt: "", loading: "lazy", onerror(){ this.remove(); } }),
     h("span", { class: "src", text: s.src }),
     s.lean !== "NR" ? h("span", { class: "lean " + s.lean, text: LEAN_NAME[s.lean], title: "Source lean rating" }) : null,
-    s.t ? h("span", { text: ago(s.t) }) : null);
+    s.t ? h("span", { text: ago(s.t) }) : null,
+    readSet.has(s.link) ? h("span", { class: "readtag", text: "Read" }) : null);
+}
+const X_ICON = '<svg viewBox="0 0 24 24"><path d="M18.3 5.7 16.9 4.3 12 9.2 7.1 4.3 5.7 5.7 10.6 12l-4.9 4.9 1.4 1.4 4.9-4.9 4.9 4.9 1.4-1.4-4.9-4.9z"/></svg>';
+function wrapItem(s, link, isLead){
+  const wrap = h("div", { class: "item" + (isLead ? " lead-item" : "") + (readSet.has(s.link) ? " read" : "") }, link);
+  const btn = h("button", { class: "hide", type: "button", title: "Hide this story", "aria-label": "Hide story: " + s.title, onclick(){ hideStory(s); } });
+  btn.innerHTML = X_ICON; wrap.append(btn);
+  link.addEventListener("click", () => { readSet.add(s.link); saveRead(); setTimeout(() => { wrap.classList.add("read"); }, 400); });
+  return wrap;
 }
 function leadCard(s){
   const img = safeImg(s.img);
-  return h("a", { class: "lead hl" + (img ? "" : " noimg"), href: s.link, target: "_blank", rel: "noopener noreferrer" },
+  return wrapItem(s, h("a", { class: "lead hl" + (img ? "" : " noimg"), href: s.link, target: "_blank", rel: "noopener noreferrer" },
     img ? h("div", { class: "img", style: bgUrl(img), role: "img", "aria-label": "" }) : null,
-    h("div", {}, metaRow(s), h("h3", { text: s.title }), s.desc ? h("p", { text: s.desc }) : null));
+    h("div", {}, metaRow(s), h("h3", { text: s.title }), s.desc ? h("p", { text: s.desc }) : null)), true);
 }
 function storyRow(s, withDesc){
   const img = safeImg(s.img);
-  return h("a", { class: "story hl", href: s.link, target: "_blank", rel: "noopener noreferrer" },
+  return wrapItem(s, h("a", { class: "story hl", href: s.link, target: "_blank", rel: "noopener noreferrer" },
     h("div", { style: "min-width:0" }, metaRow(s), h("h3", { text: s.title }), withDesc && s.desc ? h("p", { text: s.desc }) : null),
-    img ? h("div", { class: "thumb", style: bgUrl(img) }) : h("span"));
+    img ? h("div", { class: "thumb", style: bgUrl(img) }) : h("span")), false);
+}
+let toastEl = null, toastTimer = 0;
+function toast(msg, undoFn){
+  if (toastEl) toastEl.remove();
+  toastEl = h("div", { class: "toast", role: "status" }, h("span", { text: msg }), undoFn ? h("button", { type: "button", text: "Undo", onclick(){ undoFn(); toastEl.remove(); toastEl = null; } }) : null);
+  document.body.append(toastEl); clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { if (toastEl){ toastEl.remove(); toastEl = null; } }, 5000);
+}
+function hideStory(s){
+  hiddenSet.add(s.link); saveHidden(); render();
+  toast("Story hidden", () => { hiddenSet.delete(s.link); saveHidden(); render(); });
+}
+const REF_ICON = '<svg viewBox="0 0 24 24"><path d="M17.6 6.4A8 8 0 1 0 19.7 14h-2.1a6 6 0 1 1-1.4-6.2L13 11h7V4l-2.4 2.4z"/></svg>';
+const refreshingSecs = new Set();
+// Section refresh: clear out stories you've already opened, then fetch this section's sources again.
+async function refreshSection(sec){
+  if (refreshingSecs.has(sec.id)) return;
+  const cleared = storiesFor(sec).filter(s => readSet.has(s.link));
+  cleared.forEach(s => hiddenSet.add(s.link)); saveHidden();
+  refreshingSecs.add(sec.id); render();
+  const srcs = sec.sources.filter(x => x.on !== false); let i = 0;
+  const worker = async () => {
+    while (i < srcs.length){
+      const src = srcs[i++];
+      try { const items = await loadFeed(src); cache[src.url] = { items, t: Date.now(), ok: true }; }
+      catch (e){ cache[src.url] = { ...(cache[src.url] || { items: [] }), ok: false, err: e.message, t: Date.now() }; }
+    }
+  };
+  await Promise.all(Array.from({ length: 4 }, worker));
+  refreshingSecs.delete(sec.id); store.set("nd.cache", cache); store.set("nd.method", method); render();
+  toast(cleared.length ? `${sec.name} refreshed · ${cleared.length} read ${cleared.length === 1 ? "story" : "stories"} cleared` : `${sec.name} refreshed`,
+    cleared.length ? () => { cleared.forEach(s => hiddenSet.delete(s.link)); saveHidden(); render(); } : null);
+}
+function secRefreshBtn(sec){
+  const b = h("button", { class: "secref" + (refreshingSecs.has(sec.id) ? " spin" : ""), type: "button", title: "Clear stories you've read and get the latest for " + sec.name, onclick(){ refreshSection(sec); } });
+  b.innerHTML = REF_ICON; b.append(refreshingSecs.has(sec.id) ? "Refreshing…" : "Refresh");
+  return b;
 }
 function meter(shown, note){
   const tot = shown.left + shown.center + shown.right;
@@ -616,7 +691,7 @@ function render(){
   if (!sec){ view = "home"; return renderHome(); }
   const { list, shown, note } = balance(storiesFor(sec));
   const block = h("div", { class: "block wide" },
-    h("div", { class: "block-h" }, h("h2", { text: sec.name }), hasPolitical(sec) ? meter(shown, note) : h("span")),
+    h("div", { class: "block-h" }, h("h2", { text: sec.name }), h("div", { class: "sec-tools" }, hasPolitical(sec) ? meter(shown, note) : null, secRefreshBtn(sec))),
     list.length ? [leadCard(list[0]), ...list.slice(1, 60).map(s => storyRow(s, true))] : (busy ? skeleton() : h("div", { class: "empty", text: "No stories yet. Press Refresh, or check this section's sources under Manage." })));
   main.replaceChildren(...header(sec.name), block);
 }
@@ -629,7 +704,7 @@ function renderHome(){
     return h("section", { class: "block" + (i === 0 ? " wide" : "") },
       h("div", { class: "block-h" },
         h("h2", {}, h("button", { onclick: () => go(sec.id), text: sec.name + " ›" })),
-        hasPolitical(sec) ? meter(shown, note) : h("span")),
+        h("div", { class: "sec-tools" }, hasPolitical(sec) ? meter(shown, note) : null, secRefreshBtn(sec))),
       list.length ? [leadCard(list[0]), ...list.slice(1, n).map(s => storyRow(s, false))] : (busy ? skeleton() : h("div", { class: "empty", text: "No stories loaded." })));
   });
   main.replaceChildren(...header(title), h("div", { class: "grid" }, ...blocks));
@@ -695,6 +770,7 @@ document.getElementById("addSection").addEventListener("submit", e => {
   saveCfg(); e.target.reset(); renderSettings(); render();
 });
 const cfgMsg = document.getElementById("cfgMsg"), cfgBox = document.getElementById("cfgBox");
+document.getElementById("unhide").onclick = () => { const n = hiddenSet.size; hiddenSet.clear(); readSet.clear(); saveHidden(); saveRead(); render(); cfgMsg.textContent = n ? `${n} hidden ${n === 1 ? "story is" : "stories are"} back.` : "No hidden stories."; };
 document.getElementById("copyCfg").onclick = () => {
   const text = JSON.stringify(cfg, null, 1);
   navigator.clipboard.writeText(text).then(() => cfgMsg.textContent = "Setup copied. Paste it into a note to keep it.")
