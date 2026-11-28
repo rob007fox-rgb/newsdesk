@@ -320,6 +320,13 @@ const DEFAULTS = {
       { name: "MeriTalk", url: "https://www.meritalk.com/feed/", lean: "NR" },
       { name: "Washington Technology", url: "https://www.washingtontechnology.com/rss/all/", lean: "NR" }
     ]},
+    { id: "loudoun", name: "Loudoun Local", boost: "South Riding", sources: [
+      { name: "South Riding in the news", url: "https://news.google.com/rss/search?q=%22South%20Riding%22%20(Loudoun%20OR%20Virginia%20OR%20Chantilly)%20-site%3Awashingtonpost.com&hl=en-US&gl=US&ceid=US:en", lean: "NR", priority: true },
+      { name: "Loudoun Now", url: "https://www.loudounnow.com/feed/", lean: "NR" },
+      { name: "WTOP · Loudoun", url: "https://wtop.com/local/virginia/loudoun-county/feed/", lean: "NR" },
+      { name: "Loudoun County Government", url: "https://www.loudoun.gov/RSSFeed.aspx?ModID=1&CID=All-newsflash.xml", lean: "NR" },
+      { name: "Loudoun County in the news", url: "https://news.google.com/rss/search?q=%22Loudoun%20County%22%20-site%3Awashingtonpost.com&hl=en-US&gl=US&ceid=US:en", lean: "NR", limit: 10 }
+    ]},
     { id: "canada", name: "Canada", sources: [
       { name: "CBC News", url: "https://www.cbc.ca/webfeed/rss/rss-canada", lean: "LL", rater: "AllSides" },
       { name: "Global News", url: "https://globalnews.ca/canada/feed/", lean: "LL", rater: "AllSides" },
@@ -464,7 +471,14 @@ function parseXml(text){
     if (!img){ const enc = n.getElementsByTagName("enclosure")[0]; if (enc && /image/i.test(enc.getAttribute("type") || "")) img = enc.getAttribute("url") || ""; }
     if (!img) img = firstImg(encoded) || firstImg(rawDesc);
     const date = tag(n, "pubDate") || tag(n, "dc:date") || tag(n, "published") || tag(n, "updated");
-    return { title: htmlToText(tag(n, "title")), link: (link || "").trim(), desc: htmlToText(rawDesc).slice(0, 320), img, t: Date.parse(date) || 0 };
+    let title = htmlToText(tag(n, "title"));
+    const srcEl = n.getElementsByTagName("source")[0];
+    const via = srcEl ? srcEl.textContent.trim() : "";
+    const viaUrl = srcEl ? (srcEl.getAttribute("url") || "") : "";
+    if (via && title.endsWith(" - " + via)) title = title.slice(0, -(via.length + 3));
+    let desc = htmlToText(rawDesc);
+    if (via && desc.startsWith(title)) desc = "";   // Google News repeats the headline as the summary
+    return { title, link: (link || "").trim(), desc: desc.slice(0, 320), img, t: Date.parse(date) || 0, via, viaUrl };
   }).filter(i => i.title && /^https?:\/\//.test(i.link));
 }
 function parseJson(text){
@@ -517,11 +531,11 @@ function storiesFor(sec){
       if (src.limit && n >= src.limit) break;
       seen.add(it.link); seen.add(key); n++;
       const boosted = !!src.priority || (boost.length > 0 && boost.some(w => hay.includes(w)));
-      out.push({ ...it, src: src.name, lean: src.lean || "NR", host: hostOf(src.url, it.link), boosted });
+      out.push({ ...it, src: it.via || src.name, lean: src.lean || "NR", host: hostOf(src.url, it.viaUrl || it.link), boosted });
     }
   }
-  // Stories that mention a section's priority words rank as if 12 hours newer.
-  const score = s => s.t + (s.boosted ? 12 * 3600e3 : 0);
+  // Stories that mention a section's priority words (or come from a priority source) rank as if 36 hours newer.
+  const score = s => s.t + (s.boosted ? 36 * 3600e3 : 0);
   out.sort((a, b) => score(b) - score(a));
   return out;
 }
