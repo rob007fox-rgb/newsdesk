@@ -315,10 +315,13 @@ const DEFAULTS = {
     { id: "sports", name: "Sports", boost: "Canadiens, Habs", sources: [
       { name: "Eyes On The Prize · Habs", url: "https://www.eyesontheprize.com/rss/current.xml", lean: "NR", priority: true },
       { name: "All Habs", url: "https://www.allhabs.net/feed/", lean: "NR", priority: true },
+      { name: "The Athletic · Canadiens", url: "https://www.nytimes.com/athletic/rss/nhl/canadiens/", lean: "NR", priority: true, since: 3 },
+      { name: "The Athletic · NHL", url: "https://www.nytimes.com/athletic/rss/nhl/", lean: "NR", since: 3 },
       { name: "ESPN · NHL", url: "https://www.espn.com/espn/rss/nhl/news", lean: "NR" },
       { name: "CBS Sports · NHL", url: "https://www.cbssports.com/rss/headlines/nhl/", lean: "NR" },
       { name: "ESPN · NFL", url: "https://www.espn.com/espn/rss/nfl/news", lean: "NR", match: "Commanders" },
       { name: "CBS Sports · NFL", url: "https://www.cbssports.com/rss/headlines/nfl/", lean: "NR", match: "Commanders" },
+      { name: "The Athletic · Commanders", url: "https://www.nytimes.com/athletic/rss/nfl/commanders/", lean: "NR", limit: 4, since: 3 },
       { name: "Commanders Wire", url: "https://commanderswire.usatoday.com/feed/", lean: "NR", limit: 2 },
       { name: "Hogs Haven · Commanders", url: "https://www.hogshaven.com/rss/current.xml", lean: "NR", limit: 2 }
     ]},
@@ -347,6 +350,16 @@ DEFAULTS.sections.forEach((d, i) => {
   cfg.seen.push(d.id);
   if (!cfg.sections.some(s => s.id === d.id)) cfg.sections.splice(Math.min(i, cfg.sections.length), 0, structuredClone(d));
 });
+// Add sources introduced in later versions to sections the user already has.
+if ((cfg.rev || 0) < 3){
+  DEFAULTS.sections.forEach(d => {
+    const mine = cfg.sections.find(s => s.id === d.id); if (!mine) return;
+    d.sources.forEach((src, i) => {
+      if ((src.since || 0) > (cfg.rev || 0) && !mine.sources.some(x => x.url === src.url)) mine.sources.splice(Math.min(i, mine.sources.length), 0, structuredClone(src));
+    });
+  });
+  cfg.rev = 3;
+}
 store.set("nd.cfg", cfg);
 const saveCfg = () => store.set("nd.cfg", cfg);
 let cache = store.get("nd.cache", {});      // url -> {items, t, ok, err}
@@ -688,7 +701,7 @@ document.getElementById("loadCfg").onclick = () => {
 document.getElementById("resetCfg").onclick = function(){
   if (!this.dataset.armed){ this.dataset.armed = 1; this.textContent = "Click again to reset"; return; }
   delete this.dataset.armed; this.textContent = "Reset to defaults";
-  cfg = structuredClone(DEFAULTS); cfg.seen = DEFAULTS.sections.map(s => s.id); saveCfg(); cfgMsg.textContent = "Defaults restored."; wxCache = {}; renderSettings(); render(); refreshAll();
+  cfg = structuredClone(DEFAULTS); cfg.seen = DEFAULTS.sections.map(s => s.id); cfg.rev = 3; saveCfg(); cfgMsg.textContent = "Defaults restored."; wxCache = {}; renderSettings(); render(); refreshAll();
 };
 
 /* ---------- Top bar ---------- */
