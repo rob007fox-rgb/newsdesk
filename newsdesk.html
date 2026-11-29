@@ -194,7 +194,8 @@ dialog::backdrop{background:rgba(10,14,20,.45)}
 .help{font-size:13px;color:var(--fg-2);margin:0 0 10px}
 .sec{border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .sec+.sec{margin-top:10px}
-.sec-h{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--surface-2)}
+.sec-h{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;background:var(--surface-2)}
+.sec-h input{flex:1 1 160px}
 .sec-h input{flex:1;min-width:0;border:0;background:transparent;font-weight:600}
 .tbl{width:100%;border-collapse:collapse;font-size:13px}
 .tbl td{padding:6px 10px;border-top:1px solid var(--line);vertical-align:middle}
@@ -326,7 +327,7 @@ const DEFAULTS = {
   muted: "",
   weather: { home: { name: "Chantilly, VA", lat: 38.8943, lon: -77.4311 }, away: true, units: "F" },
   sections: [
-    { id: "top", name: "Top Stories", sources: [
+    { id: "top", name: "Top Stories", rank: "coverage", exclude: "book review, book-review, cat:books, cat:book reviews, /books/, review:, movie review, tv review, album review, recipe, horoscope, crossword, quiz, /opinion/, op-ed, cat:opinion, cat:commentary, cat:lifestyle, /lifestyle/, cat:entertainment, /entertainment/, /celebrity/, /style/, /food/, /travel/, gift guide, best gifts, /deals/, /shopping/, sponsored", sources: [
       { name: "The Hill", url: "https://thehill.com/feed/", lean: "C", rater: "AllSides" },
       { name: "NewsNation", url: "https://www.newsnationnow.com/feed/", lean: "C", rater: "AllSides" },
       { name: "Straight Arrow News", url: "https://san.com/feed/", lean: "C", rater: "AllSides" },
@@ -420,6 +421,19 @@ if ((cfg.rev || 0) < 3){
   });
   cfg.rev = 3;
 }
+if ((cfg.rev || 0) < 5){
+  const top = cfg.sections.find(s => s.id === "top");
+  if (top){
+    if (!top.exclude || top.exclude === "book review, book-review, cat:books, cat:book reviews, /books/") top.exclude = DEFAULTS.sections[0].exclude;
+    if (!top.rank) top.rank = "coverage";
+  }
+  cfg.rev = 5;
+}
+if ((cfg.rev || 0) < 4){
+  const top = cfg.sections.find(s => s.id === "top");
+  if (top && !top.exclude) top.exclude = DEFAULTS.sections[0].exclude;
+  cfg.rev = 4;
+}
 store.set("nd.cfg", cfg);
 const saveCfg = () => store.set("nd.cfg", cfg);
 // Stories you've opened (shown dimmed) and stories you've hidden or cleared (removed).
@@ -493,6 +507,7 @@ function parseXml(text){
     }
     if (!img){ const enc = n.getElementsByTagName("enclosure")[0]; if (enc && /image/i.test(enc.getAttribute("type") || "")) img = enc.getAttribute("url") || ""; }
     if (!img) img = firstImg(encoded) || firstImg(rawDesc);
+    const cats = [...n.getElementsByTagName("category")].map(c => (c.textContent || c.getAttribute("term") || "").trim()).filter(Boolean).slice(0, 12);
     const date = tag(n, "pubDate") || tag(n, "dc:date") || tag(n, "published") || tag(n, "updated");
     let title = htmlToText(tag(n, "title"));
     const srcEl = n.getElementsByTagName("source")[0];
@@ -501,7 +516,7 @@ function parseXml(text){
     if (via && title.endsWith(" - " + via)) title = title.slice(0, -(via.length + 3));
     let desc = htmlToText(rawDesc);
     if (via && desc.startsWith(title)) desc = "";   // Google News repeats the headline as the summary
-    return { title, link: (link || "").trim(), desc: desc.slice(0, 320), img, t: Date.parse(date) || 0, via, viaUrl };
+    return { title, link: (link || "").trim(), desc: desc.slice(0, 320), img, t: Date.parse(date) || 0, via, viaUrl, cats };
   }).filter(i => i.title && /^https?:\/\//.test(i.link));
 }
 function parseJson(text){
@@ -541,6 +556,8 @@ function storiesFor(sec){
   const muted = mutedList(); const seen = new Set(); const out = [];
   const words = str => (str || "").split(",").map(w => w.trim().toLowerCase()).filter(Boolean);
   const boost = words(sec.boost);
+  // Section "hide" words also match the story's link and the feed's own categories (written cat:name).
+  const exclude = words(sec.exclude);
   for (const src of sec.sources){
     if (src.on === false) continue;
     const c = cache[src.url]; if (!c || !c.items) continue;
@@ -551,6 +568,10 @@ function storiesFor(sec){
       const hay = (it.title + " " + it.desc).toLowerCase();
       if (muted.some(w => hay.includes(w))) continue;
       if (only.length && !only.some(w => hay.includes(w))) continue;
+      if (exclude.length){
+        const full = hay + " " + it.link.toLowerCase() + " " + (it.cats || []).map(c => "cat:" + c.toLowerCase()).join(" ");
+        if (exclude.some(w => full.includes(w))) continue;
+      }
       if (src.limit && n >= src.limit) break;
       seen.add(it.link); seen.add(key); n++;
       const boosted = !!src.priority || (boost.length > 0 && boost.some(w => hay.includes(w)));
@@ -558,7 +579,10 @@ function storiesFor(sec){
     }
   }
   // Stories that mention a section's priority words (or come from a priority source) rank as if 36 hours newer.
-  const score = s => s.t + (s.boosted ? 36 * 3600e3 : 0);
+  // Top Stories ranks by how many outlets are covering the same event: each extra outlet counts as 6 hours newer (up to 5).
+  const cov = sec.rank === "coverage" ? coverage() : null;
+  const reach = s => cov ? Math.min(5, (cov.get(s.link) || []).length) : 0;
+  const score = s => s.t + (s.boosted ? 36 * 3600e3 : 0) + reach(s) * 6 * 3600e3;
   out.sort((a, b) => score(b) - score(a));
   return out;
 }
@@ -879,6 +903,7 @@ function renderSettings(){
     h("div", { class: "sec-h" },
       h("input", { value: sec.name, "aria-label": "Section name", id: "secname-" + sec.id, onchange(){ sec.name = this.value.trim() || sec.name; saveCfg(); render(); } }),
       h("input", { value: sec.boost || "", placeholder: "Put stories with these words first", "aria-label": "Priority words for " + sec.name, id: "boost-" + sec.id, style: "font-weight:400;font-size:12.5px;border:1px solid var(--line);border-radius:6px;padding:4px 8px;background:var(--surface)", onchange(){ sec.boost = this.value; saveCfg(); render(); } }),
+      h("input", { value: sec.exclude || "", placeholder: "Hide stories with these words", "aria-label": "Words that hide stories in " + sec.name, id: "excl-" + sec.id, style: "font-weight:400;font-size:12.5px;border:1px solid var(--line);border-radius:6px;padding:4px 8px;background:var(--surface)", onchange(){ sec.exclude = this.value; saveCfg(); render(); } }),
       si > 0 ? h("button", { class: "x", type: "button", title: "Move up", onclick(){ [cfg.sections[si - 1], cfg.sections[si]] = [cfg.sections[si], cfg.sections[si - 1]]; saveCfg(); renderSettings(); render(); } }, "↑") : null,
       h("button", { class: "x", type: "button", title: "Delete section", onclick(){ if (this.dataset.armed){ cfg.sections.splice(si, 1); saveCfg(); renderSettings(); render(); } else { this.dataset.armed = 1; this.textContent = "Click again to delete"; } } }, "Delete")),
     h("div", { class: "scroll" }, h("table", { class: "tbl" }, h("tbody", {}, ...sec.sources.map((src, xi) => {
@@ -938,7 +963,7 @@ document.getElementById("loadCfg").onclick = () => {
 document.getElementById("resetCfg").onclick = function(){
   if (!this.dataset.armed){ this.dataset.armed = 1; this.textContent = "Click again to reset"; return; }
   delete this.dataset.armed; this.textContent = "Reset to defaults";
-  cfg = structuredClone(DEFAULTS); cfg.seen = DEFAULTS.sections.map(s => s.id); cfg.rev = 3; saveCfg(); cfgMsg.textContent = "Defaults restored."; wxCache = {}; renderSettings(); render(); refreshAll();
+  cfg = structuredClone(DEFAULTS); cfg.seen = DEFAULTS.sections.map(s => s.id); cfg.rev = 5; saveCfg(); cfgMsg.textContent = "Defaults restored."; wxCache = {}; renderSettings(); render(); refreshAll();
 };
 
 /* ---------- Top bar ---------- */
