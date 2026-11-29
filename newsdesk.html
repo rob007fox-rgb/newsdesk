@@ -184,6 +184,11 @@ a.hl:hover h3{text-decoration:underline;text-underline-offset:3px}
 .fcbtn:hover{background:var(--surface-2);color:var(--fg)}
 .fcbtn svg{width:14px;height:14px;fill:currentColor}
 
+.acts{display:flex;align-items:center;gap:2px;margin-top:22px}
+.acts .hide{margin-top:0}
+.acts .fcbtn{padding:3px 9px 3px 7px;font-size:12px;white-space:nowrap}
+@media (max-width:600px){ .acts .fcbtn .fclbl{display:none} .acts .fcbtn{padding:5px;border-radius:50%} .acts{margin-top:18px} }
+
 /* Settings */
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);width:min(880px,calc(100vw - 32px));max-height:calc(100vh - 48px);padding:0}
 dialog::backdrop{background:rgba(10,14,20,.45)}
@@ -751,9 +756,7 @@ function factCheckUrl(s, rel){
 }
 function coverageRow(s){
   const rel = coverage().get(s.link);
-  const fc = h("a", { class: "fcbtn", href: factCheckUrl(s, rel), target: "_blank", rel: "noopener noreferrer", title: "Open Claude in a new tab to research this article's sources, bias and facts" });
-  fc.innerHTML = FC_ICON; fc.append("Fact check");
-  if (!rel || !rel.length) return h("div", { class: "cov" }, fc);
+  if (!rel || !rel.length) return null;
   const all = [s, ...rel];
   const n = { left: 0, center: 0, right: 0 }; all.forEach(x => { if ((x.lean || "NR") !== "NR") n[side(x.lean)]++; });
   const rated = n.left + n.right;
@@ -778,13 +781,16 @@ function coverageRow(s){
       }));
     box.append(panel);
   };
-  box.append(btn, fc);
+  box.append(btn);
   return box;
 }
 function wrapItem(s, link, isLead){
   const wrap = h("div", { class: "item" + (isLead ? " lead-item" : "") + (readSet.has(s.link) ? " read" : "") }, link);
   const btn = h("button", { class: "hide", type: "button", title: "Hide this story", "aria-label": "Hide story: " + s.title, onclick(){ hideStory(s); } });
-  btn.innerHTML = X_ICON; wrap.append(btn);
+  btn.innerHTML = X_ICON;
+  const fc = h("a", { class: "fcbtn", href: factCheckUrl(s, coverage().get(s.link)), target: "_blank", rel: "noopener noreferrer", title: "Fact check: open Claude in a new tab to research this article's sources, bias and facts", "aria-label": "Fact check: " + s.title });
+  fc.innerHTML = FC_ICON; fc.append(h("span", { class: "fclbl", text: "Fact check" }));
+  wrap.append(h("div", { class: "acts" }, fc, btn));
   const cov = coverageRow(s); if (cov) wrap.append(cov);
   link.addEventListener("click", () => { readSet.add(s.link); saveRead(); setTimeout(() => { wrap.classList.add("read"); }, 400); });
   return wrap;
