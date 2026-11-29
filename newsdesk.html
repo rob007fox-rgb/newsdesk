@@ -366,6 +366,13 @@ const DEFAULTS = {
       { name: "Electrek", url: "https://electrek.co/feed/", lean: "NR" },
       { name: "CleanTechnica", url: "https://cleantechnica.com/feed/", lean: "NR" }
     ]},
+    { id: "spacex", name: "SpaceX", owns: "SpaceX, Starship, Starlink, Falcon 9, Falcon Heavy, Crew Dragon, Starbase", sources: [
+      { name: "Teslarati · SpaceX", url: "https://www.teslarati.com/category/spacex/feed/", lean: "NR" },
+      { name: "NASASpaceflight", url: "https://www.nasaspaceflight.com/feed/", lean: "NR", match: "SpaceX, Starship, Starlink, Falcon, Dragon, Starbase" },
+      { name: "Spaceflight Now", url: "https://spaceflightnow.com/feed/", lean: "NR", match: "SpaceX, Starship, Starlink, Falcon, Dragon, Starbase" },
+      { name: "Space.com", url: "https://www.space.com/feeds/all", lean: "NR", match: "SpaceX, Starship, Starlink, Falcon, Dragon, Starbase" },
+      { name: "SpaceX in the news", url: "https://news.google.com/rss/search?q=SpaceX%20-site%3Awashingtonpost.com%20-site%3Awsj.com%20-site%3Abloomberg.com%20-site%3Aft.com%20-site%3Anytimes.com%20-site%3Abusinessinsider.com%20-site%3Atheinformation.com%20-site%3Areuters.com&hl=en-US&gl=US&ceid=US:en", lean: "NR", limit: 8 }
+    ]},
     { id: "tech", name: "Technology", sources: [
       { name: "Ars Technica", url: "https://feeds.arstechnica.com/arstechnica/index", lean: "NR" },
       { name: "TechCrunch", url: "https://techcrunch.com/feed/", lean: "NR" },
@@ -394,6 +401,9 @@ const DEFAULTS = {
     ]}
   ]
 };
+// Section order: breaking news first, world under it, local and federal at the bottom.
+const ORDER = ["top", "world", "canada", "ev", "spacex", "tech", "sports", "loudoun", "federal"];
+DEFAULTS.sections.sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
 const LEAN_NAME = { L:"Left", LL:"Lean L", C:"Center", LR:"Lean R", R:"Right", NR:"" };
 const side = l => (l === "L" || l === "LL") ? "left" : (l === "LR" || l === "R") ? "right" : "center";
 
@@ -420,6 +430,12 @@ if ((cfg.rev || 0) < 3){
     });
   });
   cfg.rev = 3;
+}
+if ((cfg.rev || 0) < 6){
+  // One-time reorder of an existing setup; sections you created yourself go just above Loudoun Local.
+  const rank = id => ORDER.includes(id) ? ORDER.indexOf(id) : ORDER.indexOf("sports") + 0.5;
+  cfg.sections.sort((a, b) => rank(a.id) - rank(b.id));
+  cfg.rev = 6;
 }
 if ((cfg.rev || 0) < 5){
   const top = cfg.sections.find(s => s.id === "top");
@@ -837,11 +853,33 @@ const hasPolitical = sec => sec.sources.some(s => s.on !== false && side(s.lean 
 
 /* ---------- Rendering ---------- */
 const main = document.getElementById("main"), rail = document.getElementById("rail");
+// Build every section's list once per render so a story (or the same event from another outlet)
+// shows in only one section. Sections that "own" a topic (SpaceX) take those stories first;
+// after that, sections higher on the page win.
+function computeLists(){
+  const words = str => (str || "").split(",").map(w => w.trim().toLowerCase()).filter(Boolean);
+  const owners = cfg.sections.filter(x => words(x.owns).length).map(x => ({ id: x.id, w: words(x.owns) }));
+  const order = [...cfg.sections].sort((a, b) => (owners.some(o => o.id === b.id) ? 1 : 0) - (owners.some(o => o.id === a.id) ? 1 : 0));
+  const claimed = new Set(), cov = coverage(), out = new Map();
+  for (const sec of order){
+    const items = storiesFor(sec).filter(st => {
+      if (claimed.has(st.link)) return false;
+      const hay = (st.title + " " + st.desc + " " + st.link).toLowerCase();
+      return !owners.some(o => o.id !== sec.id && o.w.some(w => hay.includes(w)));
+    });
+    const b = balance(items);
+    const list = collapseRelated(b.list).slice(0, 60);
+    list.forEach(st => { claimed.add(st.link); (cov.get(st.link) || []).forEach(r => claimed.add(r.link)); });
+    out.set(sec.id, { list, shown: b.shown, note: b.note });
+  }
+  return out;
+}
+let LISTS = new Map();
 function renderRail(){
   rail.replaceChildren(
     h("button", { class: view === "home" ? "active" : "", onclick: () => go("home") }, "Your briefing"),
     ...cfg.sections.map(sec => h("button", { class: view === sec.id ? "active" : "", onclick: () => go(sec.id) },
-      sec.name, h("small", { text: String(storiesFor(sec).length || "") }))),
+      sec.name, h("small", { text: String((LISTS.get(sec.id) || { list: [] }).list.length || "") }))),
     h("div", { class: "note", text: "Free sources only. Click Manage to add, remove or relabel them." })
   );
 }
@@ -862,12 +900,13 @@ function renderStatus(){ const s = document.getElementById("status"); if (s) s.r
 function skeleton(){ return h("div", {}, ...[90, 70, 80, 60].map(w => h("div", { class: "skeleton", style: `width:${w}%` }))); }
 
 function render(){
+  LISTS = computeLists();
   renderRail();
   if (query) return renderSearch();
   if (view === "home") return renderHome();
   const sec = cfg.sections.find(s => s.id === view);
   if (!sec){ view = "home"; return renderHome(); }
-  const { list: raw, shown, note } = balance(storiesFor(sec)); const list = collapseRelated(raw);
+  const { list, shown, note } = LISTS.get(sec.id);
   const block = h("div", { class: "block wide" },
     h("div", { class: "block-h" }, h("h2", { text: sec.name }), h("div", { class: "sec-tools" }, hasPolitical(sec) ? meter(shown, note) : null, secRefreshBtn(sec))),
     list.length ? [leadCard(list[0]), ...list.slice(1, 60).map(s => storyRow(s, true))] : (busy ? skeleton() : h("div", { class: "empty", text: "No stories yet. Press Refresh, or check this section's sources under Manage." })));
@@ -877,7 +916,7 @@ function renderHome(){
   const d = new Date();
   const title = d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
   const blocks = cfg.sections.map((sec, i) => {
-    const { list: raw, shown, note } = balance(storiesFor(sec)); const list = collapseRelated(raw);
+    const { list, shown, note } = LISTS.get(sec.id);
     const n = i === 0 ? 6 : 4;
     return h("section", { class: "block" + (i === 0 ? " wide" : "") },
       h("div", { class: "block-h" },
@@ -963,7 +1002,7 @@ document.getElementById("loadCfg").onclick = () => {
 document.getElementById("resetCfg").onclick = function(){
   if (!this.dataset.armed){ this.dataset.armed = 1; this.textContent = "Click again to reset"; return; }
   delete this.dataset.armed; this.textContent = "Reset to defaults";
-  cfg = structuredClone(DEFAULTS); cfg.seen = DEFAULTS.sections.map(s => s.id); cfg.rev = 5; saveCfg(); cfgMsg.textContent = "Defaults restored."; wxCache = {}; renderSettings(); render(); refreshAll();
+  cfg = structuredClone(DEFAULTS); cfg.seen = DEFAULTS.sections.map(s => s.id); cfg.rev = 6; saveCfg(); cfgMsg.textContent = "Defaults restored."; wxCache = {}; renderSettings(); render(); refreshAll();
 };
 
 /* ---------- Top bar ---------- */
