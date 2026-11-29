@@ -99,7 +99,10 @@ main{min-width:0}
 .story h3{font-family:var(--font-head);font-size:16.5px;line-height:1.3;margin:4px 0 0;font-weight:600}
 .story .thumb{width:96px;height:72px;border-radius:8px;background:var(--surface-2) center/cover no-repeat}
 .story p{margin:4px 0 0;color:var(--fg-2);font-size:13.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-a.hl:hover h3{text-decoration:underline;text-underline-offset:3px}
+a.hl-t:hover{text-decoration:underline;text-underline-offset:3px}
+.hl h3 .fcbtn{vertical-align:3px;margin-left:4px;font-family:var(--font-ui);padding:2px 8px 2px 6px;font-size:11.5px;white-space:nowrap;line-height:1.4}
+.hl h3 .fcbtn svg{width:12px;height:12px}
+.imglink,.desclink{display:block}
 .meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--fg-3);flex-wrap:wrap}
 .meta img{width:16px;height:16px;border-radius:3px}
 .meta .src{font-weight:600;color:var(--fg-2)}
@@ -152,7 +155,9 @@ a.hl:hover h3{text-decoration:underline;text-underline-offset:3px}
 .item.read h3{color:var(--fg-3);font-weight:500}
 .item.read .thumb,.item.read .img{opacity:.6}
 .readtag{font-size:10.5px;font-weight:600;color:var(--fg-3);letter-spacing:.04em;text-transform:uppercase}
-.sec-tools{display:flex;align-items:center;gap:10px;margin-left:auto}
+.sec-tools{display:flex;align-items:center;gap:10px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end;min-width:0}
+.block-h{flex-wrap:wrap}
+@media (max-width:600px){ .meter .warn{white-space:normal} }
 .secref{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;color:var(--fg-2);padding:4px 10px;border:1px solid var(--line);border-radius:14px;white-space:nowrap}
 .secref:hover{background:var(--surface-2)}
 .secref svg{width:14px;height:14px;fill:currentColor}
@@ -184,10 +189,10 @@ a.hl:hover h3{text-decoration:underline;text-underline-offset:3px}
 .fcbtn:hover{background:var(--surface-2);color:var(--fg)}
 .fcbtn svg{width:14px;height:14px;fill:currentColor}
 
-.acts{display:flex;align-items:center;gap:2px;margin-top:22px}
+.acts{display:flex;align-items:center;gap:2px;margin-top:22px} /* unused */
 .acts .hide{margin-top:0}
 .acts .fcbtn{padding:3px 9px 3px 7px;font-size:12px;white-space:nowrap}
-@media (max-width:600px){ .acts .fcbtn .fclbl{display:none} .acts .fcbtn{padding:5px;border-radius:50%} .acts{margin-top:18px} }
+@media (max-width:600px){ .hl h3 .fcbtn .fclbl{display:none} .hl h3 .fcbtn{padding:3px 5px;border-radius:50%} }
 
 /* Settings */
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);width:min(880px,calc(100vw - 32px));max-height:calc(100vh - 48px);padding:0}
@@ -784,28 +789,37 @@ function coverageRow(s){
   box.append(btn);
   return box;
 }
-function wrapItem(s, link, isLead){
-  const wrap = h("div", { class: "item" + (isLead ? " lead-item" : "") + (readSet.has(s.link) ? " read" : "") }, link);
-  const btn = h("button", { class: "hide", type: "button", title: "Hide this story", "aria-label": "Hide story: " + s.title, onclick(){ hideStory(s); } });
-  btn.innerHTML = X_ICON;
+// Each card holds separate links (picture, headline, summary) so the Fact check button can sit
+// right after the headline text without being inside the article link.
+function artLink(s, cls, ...kids){
+  return h("a", { class: cls, href: s.link, target: "_blank", rel: "noopener noreferrer", tabindex: cls === "hl-t" ? null : "-1" }, ...kids);
+}
+function factBtn(s){
   const fc = h("a", { class: "fcbtn", href: factCheckUrl(s, coverage().get(s.link)), target: "_blank", rel: "noopener noreferrer", title: "Fact check: open Claude in a new tab to research this article's sources, bias and facts", "aria-label": "Fact check: " + s.title });
   fc.innerHTML = FC_ICON; fc.append(h("span", { class: "fclbl", text: "Fact check" }));
-  wrap.append(h("div", { class: "acts" }, fc, btn));
+  return fc;
+}
+function headline(s){ return h("h3", {}, artLink(s, "hl-t", s.title), " ", factBtn(s)); }
+function wrapItem(s, card, isLead){
+  const wrap = h("div", { class: "item" + (isLead ? " lead-item" : "") + (readSet.has(s.link) ? " read" : "") }, card);
+  const btn = h("button", { class: "hide", type: "button", title: "Hide this story", "aria-label": "Hide story: " + s.title, onclick(){ hideStory(s); } });
+  btn.innerHTML = X_ICON;
+  wrap.append(btn);
   const cov = coverageRow(s); if (cov) wrap.append(cov);
-  link.addEventListener("click", () => { readSet.add(s.link); saveRead(); setTimeout(() => { wrap.classList.add("read"); }, 400); });
+  card.querySelectorAll("a:not(.fcbtn)").forEach(a => a.addEventListener("click", () => { readSet.add(s.link); saveRead(); setTimeout(() => { wrap.classList.add("read"); }, 400); }));
   return wrap;
 }
 function leadCard(s){
   const img = safeImg(s.img);
-  return wrapItem(s, h("a", { class: "lead hl" + (img ? "" : " noimg"), href: s.link, target: "_blank", rel: "noopener noreferrer" },
-    img ? h("div", { class: "img", style: bgUrl(img), role: "img", "aria-label": "" }) : null,
-    h("div", {}, metaRow(s), h("h3", { text: s.title }), s.desc ? h("p", { text: s.desc }) : null)), true);
+  return wrapItem(s, h("div", { class: "lead hl" + (img ? "" : " noimg") },
+    img ? artLink(s, "imglink", h("div", { class: "img", style: bgUrl(img), role: "img", "aria-label": "" })) : null,
+    h("div", { style: "min-width:0" }, metaRow(s), headline(s), s.desc ? artLink(s, "desclink", h("p", { text: s.desc })) : null)), true);
 }
 function storyRow(s, withDesc){
   const img = safeImg(s.img);
-  return wrapItem(s, h("a", { class: "story hl", href: s.link, target: "_blank", rel: "noopener noreferrer" },
-    h("div", { style: "min-width:0" }, metaRow(s), h("h3", { text: s.title }), withDesc && s.desc ? h("p", { text: s.desc }) : null),
-    img ? h("div", { class: "thumb", style: bgUrl(img) }) : h("span")), false);
+  return wrapItem(s, h("div", { class: "story hl" },
+    h("div", { style: "min-width:0" }, metaRow(s), headline(s), withDesc && s.desc ? artLink(s, "desclink", h("p", { text: s.desc })) : null),
+    img ? artLink(s, "imglink", h("div", { class: "thumb", style: bgUrl(img) })) : h("span")), false);
 }
 let toastEl = null, toastTimer = 0;
 function toast(msg, undoFn){
