@@ -161,6 +161,23 @@ a.hl:hover h3{text-decoration:underline;text-underline-offset:3px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:22px;font-size:13.5px;display:flex;gap:14px;align-items:center;z-index:50;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100vw - 32px)}
 .toast button{all:unset;cursor:pointer;font-weight:600;color:var(--accent-soft)}
 
+/* Full coverage */
+.cov{grid-column:1/-1;margin:-4px 0 12px}
+.covbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--accent);padding:5px 10px 5px 8px;border-radius:14px;background:var(--accent-soft)}
+.covbtn:hover{filter:brightness(.97)}
+.covbtn svg{width:14px;height:14px;fill:currentColor;transition:transform .2s ease}
+.covbtn[aria-expanded="true"] svg{transform:rotate(180deg)}
+.covbtn .lean{font-size:9.5px;padding:0 4px;background:var(--surface)}
+.covpanel{margin-top:8px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.covhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;background:var(--surface-2);font-size:12px;color:var(--fg-2)}
+.covhead b{color:var(--fg);font-size:12.5px}
+.covrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 12px;border-top:1px solid var(--line)}
+.covrow:first-of-type{border-top:0}
+.covrow:hover{background:var(--surface-2)}
+.covrow .t{font-family:var(--font-head);font-size:14.5px;font-weight:600;line-height:1.3;margin-top:2px}
+.covrow.read .t{color:var(--fg-3);font-weight:500}
+.covrow .go{font-size:12px;color:var(--fg-3);white-space:nowrap}
+
 /* Settings */
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);width:min(880px,calc(100vw - 32px));max-height:calc(100vh - 48px);padding:0}
 dialog::backdrop{background:rgba(10,14,20,.45)}
@@ -602,10 +619,108 @@ function metaRow(s){
     readSet.has(s.link) ? h("span", { class: "readtag", text: "Read" }) : null);
 }
 const X_ICON = '<svg viewBox="0 0 24 24"><path d="M18.3 5.7 16.9 4.3 12 9.2 7.1 4.3 5.7 5.7 10.6 12l-4.9 4.9 1.4 1.4 4.9-4.9 4.9 4.9 1.4-1.4-4.9-4.9z"/></svg>';
+/* ---------- Full coverage: find the same story from other outlets ---------- */
+const STOP = new Set("the a an and or but for nor with from into onto over under about after before amid among than that this these those what when where which while who whom whose why how are was were been being have has had having does did doing will would could should may might must can its it's his her hers their theirs our ours your yours they them she him you not no yes all any some more most much many new news says said say report reports update updates video watch live latest first last just now also out off per via vs one two three four five week weeks day days year years today tonight time times here there amp inc ltd get gets got make makes made take takes took back down top big".split(" "));
+function topicWords(title){
+  const out = new Set();
+  for (let w of title.toLowerCase().replace(/[’']s\b/g, "").split(/[^a-z0-9]+/)){
+    if (w.length < 3 || STOP.has(w)) continue;
+    if (w.length > 4 && w.endsWith("s") && !w.endsWith("ss")) w = w.slice(0, -1);
+    out.add(w);
+  }
+  return out;
+}
+let covKey = "", covMap = new Map();
+function coverage(){
+  const key = Object.keys(cache).map(u => u + cache[u].t).join("|") + "#" + hiddenSet.size + "#" + cfg.muted + "#" + cfg.sections.map(x => x.sources.map(y => y.on === false ? 0 : 1).join("")).join("");
+  if (key === covKey) return covMap;
+  covKey = key; covMap = new Map();
+  // Pool every loaded story from every enabled source, once per link.
+  const muted = mutedList(), pool = [], seenLinks = new Set();
+  for (const sec of cfg.sections) for (const src of sec.sources){
+    if (src.on === false) continue;
+    const c = cache[src.url]; if (!c || !c.items) continue;
+    for (const it of c.items){
+      if (seenLinks.has(it.link) || hiddenSet.has(it.link)) continue;
+      const hay = (it.title + " " + it.desc).toLowerCase();
+      if (muted.some(w => hay.includes(w))) continue;
+      seenLinks.add(it.link);
+      pool.push({ ...it, src: it.via || src.name, lean: src.lean || "NR", host: hostOf(src.url, it.viaUrl || it.link), words: topicWords(it.title) });
+    }
+  }
+  // Words used by many stories ("trump", "nhl") don't identify one event, so they don't count as links.
+  const df = new Map();
+  pool.forEach(p => p.words.forEach(w => df.set(w, (df.get(w) || 0) + 1)));
+  const maxDf = Math.max(12, Math.round(pool.length * 0.04));
+  const index = new Map();
+  pool.forEach((p, i) => p.words.forEach(w => { if (df.get(w) <= maxDf){ if (!index.has(w)) index.set(w, []); index.get(w).push(i); } }));
+  pool.forEach((a, i) => {
+    const shared = new Map();
+    a.words.forEach(w => (index.get(w) || []).forEach(j => { if (j !== i) shared.set(j, (shared.get(j) || 0) + 1); }));
+    const rel = [];
+    for (const [j, rare] of shared){
+      if (rare < 2) continue;
+      const b = pool[j];
+      if (b.src === a.src) continue;
+      if (a.t && b.t && Math.abs(a.t - b.t) > 72 * 3600e3) continue;
+      let common = 0; a.words.forEach(w => { if (b.words.has(w)) common++; });
+      const small = Math.min(a.words.size, b.words.size) || 1, overlap = common / small;
+      if ((common >= 3 && overlap >= 0.45) || (common >= 2 && overlap >= 0.6 && small <= 5)) rel.push({ b, score: overlap + rare * 0.05 });
+    }
+    if (!rel.length) return;
+    rel.sort((x, y) => y.score - x.score || y.b.t - x.b.t);
+    const outlets = new Set(), list = [];
+    for (const r of rel){ if (outlets.has(r.b.src)) continue; outlets.add(r.b.src); list.push(r.b); if (list.length >= 12) break; }
+    list.sort((x, y) => y.t - x.t);
+    covMap.set(a.link, list);
+  });
+  return covMap;
+}
+// Show each event once per section; the other outlets sit under "Full coverage".
+function collapseRelated(list){
+  const covered = new Set(), out = [];
+  for (const s of list){
+    if (covered.has(s.link)) continue;
+    out.push(s);
+    (coverage().get(s.link) || []).forEach(r => covered.add(r.link));
+  }
+  return out;
+}
+const CHEV = '<svg viewBox="0 0 24 24"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg>';
+function coverageRow(s){
+  const rel = coverage().get(s.link); if (!rel || !rel.length) return null;
+  const all = [s, ...rel];
+  const n = { left: 0, center: 0, right: 0 }; all.forEach(x => { if ((x.lean || "NR") !== "NR") n[side(x.lean)]++; });
+  const rated = n.left + n.right;
+  const box = h("div", { class: "cov" });
+  const btn = h("button", { class: "covbtn", type: "button", "aria-expanded": "false" });
+  btn.innerHTML = CHEV;
+  btn.append(`Full coverage · ${rel.length} more ${rel.length === 1 ? "source" : "sources"}`);
+  let panel = null;
+  btn.onclick = () => {
+    const open = btn.getAttribute("aria-expanded") === "true";
+    btn.setAttribute("aria-expanded", String(!open));
+    if (open){ panel.remove(); panel = null; return; }
+    panel = h("div", { class: "covpanel" },
+      h("div", { class: "covhead" }, h("b", { text: "How other outlets cover this" }),
+        rated ? h("span", { text: `All sources: left-leaning ${n.left} · center ${n.center} · right-leaning ${n.right}` }) : h("span", { text: "Each opens in a new tab" })),
+      ...rel.map(r => {
+        const a = h("a", { class: "covrow" + (readSet.has(r.link) ? " read" : ""), href: r.link, target: "_blank", rel: "noopener noreferrer" },
+          h("div", { style: "min-width:0" }, metaRow(r), h("div", { class: "t", text: r.title })),
+          h("span", { class: "go", text: "Open ↗" }));
+        a.addEventListener("click", () => { readSet.add(r.link); saveRead(); a.classList.add("read"); });
+        return a;
+      }));
+    box.append(panel);
+  };
+  box.append(btn);
+  return box;
+}
 function wrapItem(s, link, isLead){
   const wrap = h("div", { class: "item" + (isLead ? " lead-item" : "") + (readSet.has(s.link) ? " read" : "") }, link);
   const btn = h("button", { class: "hide", type: "button", title: "Hide this story", "aria-label": "Hide story: " + s.title, onclick(){ hideStory(s); } });
   btn.innerHTML = X_ICON; wrap.append(btn);
+  const cov = coverageRow(s); if (cov) wrap.append(cov);
   link.addEventListener("click", () => { readSet.add(s.link); saveRead(); setTimeout(() => { wrap.classList.add("read"); }, 400); });
   return wrap;
 }
@@ -703,7 +818,7 @@ function render(){
   if (view === "home") return renderHome();
   const sec = cfg.sections.find(s => s.id === view);
   if (!sec){ view = "home"; return renderHome(); }
-  const { list, shown, note } = balance(storiesFor(sec));
+  const { list: raw, shown, note } = balance(storiesFor(sec)); const list = collapseRelated(raw);
   const block = h("div", { class: "block wide" },
     h("div", { class: "block-h" }, h("h2", { text: sec.name }), h("div", { class: "sec-tools" }, hasPolitical(sec) ? meter(shown, note) : null, secRefreshBtn(sec))),
     list.length ? [leadCard(list[0]), ...list.slice(1, 60).map(s => storyRow(s, true))] : (busy ? skeleton() : h("div", { class: "empty", text: "No stories yet. Press Refresh, or check this section's sources under Manage." })));
@@ -713,7 +828,7 @@ function renderHome(){
   const d = new Date();
   const title = d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
   const blocks = cfg.sections.map((sec, i) => {
-    const { list, shown, note } = balance(storiesFor(sec));
+    const { list: raw, shown, note } = balance(storiesFor(sec)); const list = collapseRelated(raw);
     const n = i === 0 ? 6 : 4;
     return h("section", { class: "block" + (i === 0 ? " wide" : "") },
       h("div", { class: "block-h" },
