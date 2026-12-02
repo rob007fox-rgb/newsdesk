@@ -314,6 +314,13 @@ textarea{width:100%;min-height:60px;resize:vertical}
       <textarea id="muted" placeholder="e.g. celebrity, horoscope, sponsored"></textarea>
     </section>
     <section>
+      <h3>Blocked sites</h3>
+      <p class="help">Stories from these sites never show, wherever they come from. Use this for paywalls and login walls. Separate with commas.</p>
+      <textarea id="blockSites" placeholder="e.g. cnbc.com, wsj.com"></textarea>
+      <p class="help" style="margin-top:8px">Always allowed, even if the site above is blocked:</p>
+      <input id="allowSites" class="row" style="width:100%;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);padding:8px 10px" placeholder="e.g. nytimes.com/athletic">
+    </section>
+    <section>
       <h3>Back up or reset</h3>
       <p class="help">Copy your setup to move it to another computer, or paste a saved setup and load it.</p>
       <div class="row">
@@ -335,6 +342,8 @@ const DEFAULTS = {
   version: 2,
   balanced: true,
   muted: "",
+  blockSites: "cnbc.com, wsj.com, barrons.com, marketwatch.com, washingtonpost.com, nytimes.com, bloomberg.com, ft.com, economist.com, businessinsider.com, theinformation.com, fortune.com, seekingalpha.com, theatlantic.com, newyorker.com, wired.com, theverge.com, latimes.com, bostonglobe.com, reuters.com, theglobeandmail.com, nationalpost.com, torontosun.com, montrealgazette.com, ottawacitizen.com",
+  allowSites: "nytimes.com/athletic",
   weather: { home: { name: "Chantilly, VA", lat: 38.8943, lon: -77.4311 }, away: true, units: "F" },
   sections: [
     { id: "top", name: "Top Stories", rank: "coverage", exclude: "book review, book-review, cat:books, cat:book reviews, /books/, review:, movie review, tv review, album review, recipe, horoscope, crossword, quiz, /opinion/, op-ed, cat:opinion, cat:commentary, cat:lifestyle, /lifestyle/, cat:entertainment, /entertainment/, /celebrity/, /style/, /food/, /travel/, gift guide, best gifts, /deals/, /shopping/, sponsored", sources: [
@@ -440,6 +449,11 @@ if ((cfg.rev || 0) < 3){
     });
   });
   cfg.rev = 3;
+}
+if ((cfg.rev || 0) < 7){
+  if (cfg.blockSites == null) cfg.blockSites = DEFAULTS.blockSites;
+  if (cfg.allowSites == null) cfg.allowSites = DEFAULTS.allowSites;
+  cfg.rev = 7;
 }
 if ((cfg.rev || 0) < 6){
   // One-time reorder of an existing setup; sections you created yourself go just above Loudoun Local.
@@ -577,6 +591,18 @@ async function refreshAll(){
 
 /* ---------- Building section lists ---------- */
 const mutedList = () => cfg.muted.split(",").map(w => w.trim().toLowerCase()).filter(Boolean);
+// Paywalled or login-only sites: their stories are dropped wherever they turn up (mostly Google News results).
+// "Allowed" entries (like The Athletic, which you subscribe to) win over a blocked domain.
+function isBlocked(it, feedUrl){
+  const list = (cfg.blockSites || "").split(",").map(w => w.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "")).filter(Boolean);
+  if (!list.length) return false;
+  let host = "", full = "";
+  try { const u = new URL(it.viaUrl || it.link || feedUrl); host = u.hostname.toLowerCase().replace(/^www\./, ""); full = host + u.pathname.toLowerCase(); } catch { return false; }
+  if (!it.viaUrl){ try { const f = new URL(it.link); full = f.hostname.toLowerCase().replace(/^www\./, "") + f.pathname.toLowerCase(); } catch {} }
+  const allow = (cfg.allowSites || "").split(",").map(w => w.trim().toLowerCase().replace(/^www\./, "")).filter(Boolean);
+  if (allow.some(a => full.startsWith(a))) return false;
+  return list.some(d => host === d || host.endsWith("." + d));
+}
 const normTitle = t => t.toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").slice(0, 70);
 function storiesFor(sec){
   const muted = mutedList(); const seen = new Set(); const out = [];
@@ -590,7 +616,7 @@ function storiesFor(sec){
     const only = words(src.match); let n = 0;
     for (const it of c.items){
       const key = normTitle(it.title);
-      if (seen.has(it.link) || seen.has(key) || hiddenSet.has(it.link)) continue;
+      if (seen.has(it.link) || seen.has(key) || hiddenSet.has(it.link) || isBlocked(it, src.url)) continue;
       const hay = (it.title + " " + it.desc).toLowerCase();
       if (muted.some(w => hay.includes(w))) continue;
       if (only.length && !only.some(w => hay.includes(w))) continue;
@@ -697,7 +723,7 @@ function coverage(){
     if (src.on === false) continue;
     const c = cache[src.url]; if (!c || !c.items) continue;
     for (const it of c.items){
-      if (seenLinks.has(it.link) || hiddenSet.has(it.link)) continue;
+      if (seenLinks.has(it.link) || hiddenSet.has(it.link) || isBlocked(it, src.url)) continue;
       const hay = (it.title + " " + it.desc).toLowerCase();
       if (muted.some(w => hay.includes(w))) continue;
       seenLinks.add(it.link);
@@ -984,6 +1010,8 @@ function renderSettings(){
   const sel = document.getElementById("addSec");
   sel.replaceChildren(...cfg.sections.map(s => h("option", { value: s.id, selected: s.id === view }, s.name)));
   document.getElementById("muted").value = cfg.muted;
+  document.getElementById("blockSites").value = cfg.blockSites || "";
+  document.getElementById("allowSites").value = cfg.allowSites || "";
   document.getElementById("homeName").textContent = cfg.weather.home.name;
   document.getElementById("wxUnits").value = cfg.weather.units;
   document.getElementById("wxAway").checked = cfg.weather.away !== false;
@@ -991,6 +1019,8 @@ function renderSettings(){
 document.getElementById("settingsBtn").onclick = () => { renderSettings(); dlg.showModal(); };
 document.getElementById("closeDlg").onclick = () => dlg.close();
 document.getElementById("muted").addEventListener("input", e => { cfg.muted = e.target.value; saveCfg(); render(); });
+document.getElementById("blockSites").addEventListener("change", e => { cfg.blockSites = e.target.value; saveCfg(); render(); });
+document.getElementById("allowSites").addEventListener("change", e => { cfg.allowSites = e.target.value; saveCfg(); render(); });
 document.getElementById("addSrc").addEventListener("submit", e => {
   e.preventDefault();
   const sec = cfg.sections.find(s => s.id === document.getElementById("addSec").value);
@@ -1022,7 +1052,7 @@ document.getElementById("loadCfg").onclick = () => {
 document.getElementById("resetCfg").onclick = function(){
   if (!this.dataset.armed){ this.dataset.armed = 1; this.textContent = "Click again to reset"; return; }
   delete this.dataset.armed; this.textContent = "Reset to defaults";
-  cfg = structuredClone(DEFAULTS); cfg.seen = DEFAULTS.sections.map(s => s.id); cfg.rev = 6; saveCfg(); cfgMsg.textContent = "Defaults restored."; wxCache = {}; renderSettings(); render(); refreshAll();
+  cfg = structuredClone(DEFAULTS); cfg.seen = DEFAULTS.sections.map(s => s.id); cfg.rev = 7; saveCfg(); cfgMsg.textContent = "Defaults restored."; wxCache = {}; renderSettings(); render(); refreshAll();
 };
 
 /* ---------- Top bar ---------- */
