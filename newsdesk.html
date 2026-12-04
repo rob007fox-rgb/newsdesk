@@ -363,6 +363,18 @@ const DEFAULTS = {
       { name: "MeriTalk", url: "https://www.meritalk.com/feed/", lean: "NR" },
       { name: "Washington Technology", url: "https://www.washingtontechnology.com/rss/all/", lean: "NR" }
     ]},
+    { id: "oracle", name: "Oracle Federal", boost: "HR 2.0, PeopleSoft, Fusion HCM, Core HCM", sources: [
+      { name: "OPM HR 2.0 in the news", url: "https://news.google.com/rss/search?q=%22HR%202.0%22%20OPM&hl=en-US&gl=US&ceid=US:en", lean: "NR", priority: true, limit: 8 },
+      { name: "Oracle in government", url: "https://news.google.com/rss/search?q=Oracle%20%28federal%20OR%20%22federal%20government%22%20OR%20agency%20OR%20Pentagon%20OR%20OPM%20OR%20GSA%20OR%20%22Veterans%20Affairs%22%29&hl=en-US&gl=US&ceid=US:en", lean: "NR", match: "federal, agency, agencies, government, pentagon, defense, dod, opm, gsa, veterans, navy, army, air force, fedramp, contract", limit: 10 },
+      { name: "PeopleSoft, Fusion HCM & Oracle Health", url: "https://news.google.com/rss/search?q=%28PeopleSoft%20OR%20%22Fusion%20HCM%22%20OR%20%22Oracle%20HCM%22%20OR%20%22Oracle%20Health%22%29%20%28federal%20OR%20government%20OR%20agency%20OR%20VA%29&hl=en-US&gl=US&ceid=US:en", lean: "NR", limit: 8 },
+      { name: "OCI for government", url: "https://news.google.com/rss/search?q=%22Oracle%20Cloud%20Infrastructure%22%20%28government%20OR%20federal%20OR%20FedRAMP%20OR%20defense%29&hl=en-US&gl=US&ceid=US:en", lean: "NR", limit: 6 },
+      { name: "Federal News Network · Oracle", url: "https://federalnewsnetwork.com/feed/", lean: "NR", match: "Oracle, PeopleSoft, Fusion HCM, Core HCM, HR 2.0, OCI, Oracle Health, EBS" },
+      { name: "FedScoop · Oracle", url: "https://fedscoop.com/feed/", lean: "NR", match: "Oracle, PeopleSoft, Fusion HCM, Core HCM, HR 2.0, OCI, Oracle Health, EBS" },
+      { name: "Nextgov/FCW · Oracle", url: "https://www.nextgov.com/rss/all/", lean: "NR", match: "Oracle, PeopleSoft, Fusion HCM, Core HCM, HR 2.0, OCI, Oracle Health, EBS" },
+      { name: "Government Executive · Oracle", url: "https://www.govexec.com/rss/all/", lean: "NR", match: "Oracle, PeopleSoft, Fusion HCM, Core HCM, HR 2.0, OCI, Oracle Health, EBS" },
+      { name: "Washington Technology · Oracle", url: "https://www.washingtontechnology.com/rss/all/", lean: "NR", match: "Oracle, PeopleSoft, Fusion HCM, Core HCM, HR 2.0, OCI, Oracle Health, EBS" },
+      { name: "MeriTalk · Oracle", url: "https://www.meritalk.com/feed/", lean: "NR", match: "Oracle, PeopleSoft, Fusion HCM, Core HCM, HR 2.0, OCI, Oracle Health, EBS" }
+    ]},
     { id: "loudoun", name: "Loudoun Local", boost: "South Riding", sources: [
       { name: "South Riding in the news", url: "https://news.google.com/rss/search?q=%22South%20Riding%22%20(Loudoun%20OR%20Virginia%20OR%20Chantilly)%20-site%3Awashingtonpost.com&hl=en-US&gl=US&ceid=US:en", lean: "NR", priority: true },
       { name: "Loudoun Now", url: "https://www.loudounnow.com/feed/", lean: "NR" },
@@ -421,7 +433,7 @@ const DEFAULTS = {
   ]
 };
 // Section order: breaking news first, world under it, local and federal at the bottom.
-const ORDER = ["top", "world", "canada", "ev", "spacex", "tech", "sports", "loudoun", "federal"];
+const ORDER = ["top", "world", "canada", "ev", "spacex", "tech", "sports", "oracle", "loudoun", "federal"];
 DEFAULTS.sections.sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
 const LEAN_NAME = { L:"Left", LL:"Lean L", C:"Center", LR:"Lean R", R:"Right", NR:"" };
 const side = l => (l === "L" || l === "LL") ? "left" : (l === "LR" || l === "R") ? "right" : "center";
@@ -590,6 +602,13 @@ async function refreshAll(){
 }
 
 /* ---------- Building section lists ---------- */
+// Keyword match: short words (OCI, EBS, OPM) must match as whole words, so "OCI" doesn't hit "social".
+const wordRe = new Map();
+function hasWord(hay, w){
+  if (w.length > 4) return hay.includes(w);
+  if (!wordRe.has(w)) wordRe.set(w, new RegExp("(^|[^a-z0-9])" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|[^a-z0-9])"));
+  return wordRe.get(w).test(hay);
+}
 const mutedList = () => cfg.muted.split(",").map(w => w.trim().toLowerCase()).filter(Boolean);
 // Paywalled or login-only sites: their stories are dropped wherever they turn up (mostly Google News results).
 // "Allowed" entries (like The Athletic, which you subscribe to) win over a blocked domain.
@@ -619,14 +638,14 @@ function storiesFor(sec){
       if (seen.has(it.link) || seen.has(key) || hiddenSet.has(it.link) || isBlocked(it, src.url)) continue;
       const hay = (it.title + " " + it.desc).toLowerCase();
       if (muted.some(w => hay.includes(w))) continue;
-      if (only.length && !only.some(w => hay.includes(w))) continue;
+      if (only.length && !only.some(w => hasWord(hay, w))) continue;
       if (exclude.length){
         const full = hay + " " + it.link.toLowerCase() + " " + (it.cats || []).map(c => "cat:" + c.toLowerCase()).join(" ");
         if (exclude.some(w => full.includes(w))) continue;
       }
       if (src.limit && n >= src.limit) break;
       seen.add(it.link); seen.add(key); n++;
-      const boosted = !!src.priority || (boost.length > 0 && boost.some(w => hay.includes(w)));
+      const boosted = !!src.priority || (boost.length > 0 && boost.some(w => hasWord(hay, w)));
       out.push({ ...it, src: it.via || src.name, lean: src.lean || "NR", host: hostOf(src.url, it.viaUrl || it.link), boosted });
     }
   }
@@ -911,7 +930,7 @@ function computeLists(){
     const items = storiesFor(sec).filter(st => {
       if (claimed.has(st.link)) return false;
       const hay = (st.title + " " + st.desc + " " + st.link).toLowerCase();
-      return !owners.some(o => o.id !== sec.id && o.w.some(w => hay.includes(w)));
+      return !owners.some(o => o.id !== sec.id && o.w.some(w => hasWord(hay, w)));
     });
     const b = balance(items);
     const list = collapseRelated(b.list).slice(0, 60);
