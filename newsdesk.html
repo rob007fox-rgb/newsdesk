@@ -194,6 +194,9 @@ a.hl-t:hover{text-decoration:underline;text-underline-offset:3px}
 .acts .fcbtn{padding:3px 9px 3px 7px;font-size:12px;white-space:nowrap}
 @media (max-width:600px){ .hl h3 .fcbtn .fclbl{display:none} .hl h3 .fcbtn{padding:3px 5px;border-radius:50%} }
 
+.mwchip{font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);padding:1px 6px;border-radius:4px}
+.mwnote{font-size:11.5px;color:var(--fg-3);white-space:nowrap}
+
 /* Settings */
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);width:min(880px,calc(100vw - 32px));max-height:calc(100vh - 48px);padding:0}
 dialog::backdrop{background:rgba(10,14,20,.45)}
@@ -597,6 +600,7 @@ async function refreshAll(){
   };
   await Promise.all(Array.from({ length: 6 }, worker));
   loadWeather(true);
+  loadMarketWatch();
   busy = false; store.set("nd.cache", cache); store.set("nd.method", method); store.set("nd.last", Date.now());
   render(); if (dlg.open) renderSettings();
 }
@@ -623,8 +627,37 @@ function isBlocked(it, feedUrl){
   return list.some(d => host === d || host.endsWith("." + d));
 }
 const normTitle = t => t.toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").slice(0, 70);
+/* ---------- Market Watch ---------- */
+// The weekday "Oracle Federal Market Watch" scheduled task writes market-watch.json next to this page.
+// Its picks show first in the Oracle Federal section (or Federal & GovCon if that section is gone).
+let mwData = store.get("nd.mw", null);
+async function loadMarketWatch(){
+  try {
+    const r = await fetch("market-watch.json?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) return;
+    const j = await r.json();
+    if (j && Array.isArray(j.items)){ mwData = j; store.set("nd.mw", j); render(); }
+  } catch {}
+}
+const mwSectionId = () => cfg.sections.some(x => x.id === "oracle") ? "oracle" : "federal";
+function marketWatchStories(){
+  if (!mwData || !Array.isArray(mwData.items)) return [];
+  return mwData.items.filter(i => i && /^https:\/\//.test(i.url || "") && i.headline).map(i => ({
+    title: String(i.headline), link: i.url, desc: String(i.summary || ""), img: "", viaUrl: "",
+    t: Date.parse((i.date || "") + "T12:00:00") || 0, src: "Market Watch · " + String(i.source || hostOf("", i.url)),
+    lean: "NR", host: hostOf("", i.url), boosted: true, mw: true, tag: String(i.tag || "")
+  }));
+}
 function storiesFor(sec){
   const muted = mutedList(); const seen = new Set(); const out = [];
+  if (sec.id === mwSectionId()){
+    for (const it of marketWatchStories()){
+      if (hiddenSet.has(it.link) || isBlocked(it, it.link)) continue;
+      const hay = (it.title + " " + it.desc).toLowerCase();
+      if (muted.some(w => hay.includes(w))) continue;
+      seen.add(it.link); seen.add(normTitle(it.title)); out.push(it);
+    }
+  }
   const words = str => (str || "").split(",").map(w => w.trim().toLowerCase()).filter(Boolean);
   const boost = words(sec.boost);
   // Section "hide" words also match the story's link and the feed's own categories (written cat:name).
@@ -654,7 +687,7 @@ function storiesFor(sec){
   const cov = sec.rank === "coverage" ? coverage() : null;
   const reach = s => cov ? Math.min(5, (cov.get(s.link) || []).length) : 0;
   const score = s => s.t + (s.boosted ? 36 * 3600e3 : 0) + reach(s) * 6 * 3600e3;
-  out.sort((a, b) => score(b) - score(a));
+  out.sort((a, b) => ((b.mw ? 1 : 0) - (a.mw ? 1 : 0)) || (score(b) - score(a)));
   return out;
 }
 // Balanced view: same number of left and right stories, all center stories,
@@ -714,7 +747,8 @@ const bgUrl = u => `background-image:url("${u.replace(/["\\\n]/g, "")}")`;
 function metaRow(s){
   return h("div", { class: "meta" },
     h("img", { src: "https://icons.duckduckgo.com/ip3/" + s.host + ".ico", alt: "", loading: "lazy", onerror(){ this.remove(); } }),
-    h("span", { class: "src", text: s.src }),
+    s.mw ? h("span", { class: "mwchip", text: s.tag ? "Market Watch · " + s.tag : "Market Watch" }) : null,
+    h("span", { class: "src", text: s.mw ? s.src.replace(/^Market Watch · /, "") : s.src }),
     s.lean !== "NR" ? h("span", { class: "lean " + s.lean, text: LEAN_NAME[s.lean], title: "Source lean rating" }) : null,
     s.t ? h("span", { text: ago(s.t) }) : null,
     readSet.has(s.link) ? h("span", { class: "readtag", text: "Read" }) : null);
@@ -973,7 +1007,7 @@ function render(){
   if (!sec){ view = "home"; return renderHome(); }
   const { list, shown, note } = LISTS.get(sec.id);
   const block = h("div", { class: "block wide" },
-    h("div", { class: "block-h" }, h("h2", { text: sec.name }), h("div", { class: "sec-tools" }, hasPolitical(sec) ? meter(shown, note) : null, secRefreshBtn(sec))),
+    h("div", { class: "block-h" }, h("h2", { text: sec.name }), h("div", { class: "sec-tools" }, sec.id === mwSectionId() && mwData && mwData.updated ? h("span", { class: "mwnote", text: "Market Watch updated " + ago(Date.parse(mwData.updated)) }) : null, hasPolitical(sec) ? meter(shown, note) : null, secRefreshBtn(sec))),
     list.length ? [leadCard(list[0]), ...list.slice(1, 60).map(s => storyRow(s, true))] : (busy ? skeleton() : h("div", { class: "empty", text: "No stories yet. Press Refresh, or check this section's sources under Manage." })));
   main.replaceChildren(...header(sec.name), block);
 }
@@ -986,7 +1020,7 @@ function renderHome(){
     return h("section", { class: "block" + (i === 0 ? " wide" : "") },
       h("div", { class: "block-h" },
         h("h2", {}, h("button", { onclick: () => go(sec.id), text: sec.name + " ›" })),
-        h("div", { class: "sec-tools" }, hasPolitical(sec) ? meter(shown, note) : null, secRefreshBtn(sec))),
+        h("div", { class: "sec-tools" }, sec.id === mwSectionId() && mwData && mwData.updated ? h("span", { class: "mwnote", text: "Market Watch updated " + ago(Date.parse(mwData.updated)) }) : null, hasPolitical(sec) ? meter(shown, note) : null, secRefreshBtn(sec))),
       list.length ? [leadCard(list[0]), ...list.slice(1, n).map(s => storyRow(s, false))] : (busy ? skeleton() : h("div", { class: "empty", text: "No stories loaded." })));
   });
   main.replaceChildren(...header(title), h("div", { class: "grid" }, ...blocks));
@@ -1242,6 +1276,7 @@ syncBalance();
 render();
 loadWeather(false);
 renderWeather();
+loadMarketWatch();
 const last = store.get("nd.last", 0);
 if (Date.now() - last > 5 * 60 * 1000) refreshAll();
 setInterval(() => { if (!document.hidden) refreshAll(); }, 15 * 60 * 1000);
