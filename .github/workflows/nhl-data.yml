@@ -1,0 +1,34 @@
+name: NHL data for Newsdesk
+# Fetches Canadiens schedule, league schedule, standings and box scores into nhl/
+# so the page can read them from its own site. Runs every 20 minutes, September to June.
+on:
+  schedule:
+    - cron: "7,27,47 * * 1-6,9-12 *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/nhl-data.yml", ".github/scripts/nhl-fetch.mjs"]
+permissions:
+  contents: write
+concurrency:
+  group: nhl-data
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node .github/scripts/nhl-fetch.mjs
+      - name: Commit changes
+        run: |
+          git add nhl
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git config user.name "newsdesk-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "NHL data $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && exit 0; sleep 5; done
+          exit 1

@@ -1355,6 +1355,15 @@ async function nhlGet(path){
   }
   throw new Error(err || "could not load");
 }
+// Same-site copies saved every 20 minutes by the repo's "NHL data" GitHub Action. The live API is the fallback.
+async function nhlLocal(path){
+  const r = await fetch("nhl/" + path + "?t=" + Math.floor(Date.now() / 60000), { cache: "no-store" });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+async function nhlData(localPath, livePath){
+  try { return await nhlLocal(localPath); } catch { return await nhlGet(livePath); }
+}
 const nm = o => o == null ? "" : typeof o === "object" ? (o.default || "") : String(o);
 const gStart = g => Date.parse(g.startTimeUTC);
 const gDone = g => g.gameState === "OFF" || g.gameState === "FINAL";
@@ -1407,7 +1416,7 @@ async function loadNhl(force){
   if (!force && nhlSched && Date.now() - nhlSched.t < 10 * 60e3) return renderNhl();
   nhlLoading = true;
   try {
-    const j = await nhlGet("club-schedule-season/" + NHL.team + "/now");
+    const j = await nhlData("club.json", "club-schedule-season/" + NHL.team + "/now");
     nhlSched = { t: Date.now(), games: (j.games || []).map(slimGame) };
     store.set("nd.nhl", nhlSched);
   } catch {}
@@ -1492,7 +1501,9 @@ async function openBox(g){
   const tok = ++nhlTok;
   nhlShow("Box score", nhlTabs(""), skeleton());
   try {
-    const [b, l] = await Promise.all([nhlGet(`gamecenter/${g.id}/boxscore`), nhlGet(`gamecenter/${g.id}/landing`).catch(() => null)]);
+    let b, l;
+    try { const j = await nhlLocal(`box/${g.id}.json`); b = j.boxscore; l = j.landing; }
+    catch { [b, l] = await Promise.all([nhlGet(`gamecenter/${g.id}/boxscore`), nhlGet(`gamecenter/${g.id}/landing`).catch(() => null)]); }
     if (tok !== nhlTok) return;
     if (!gShown(b)) return nhlShow("Box score", nhlTabs(""), h("p", { class: "help", text: "This result isn't shown yet. " + revealLabel(gRevealAt(b)) + "." }));
     nhlShow(`${b.awayTeam.abbrev} at ${b.homeTeam.abbrev}`, nhlTabs(""), ...boxView(b, l));
@@ -1569,10 +1580,13 @@ function boxView(b, l){
 let schedHabs = store.get("nd.nhlHabs", false), schedDate = null;
 const localISO = d => d.toLocaleDateString("en-CA");
 async function openSchedule(date){
-  const tok = ++nhlTok; schedDate = date || localISO(new Date());
+  const tok = ++nhlTok;
   nhlShow("NHL schedule", nhlTabs("sched"), skeleton());
   try {
-    const j = await nhlGet("schedule/" + schedDate);
+    let j = null;
+    if (!date){ try { const ix = await nhlLocal("schedule/index.json"); date = ix.current; } catch {} }
+    schedDate = date || localISO(new Date());
+    try { j = await nhlLocal("schedule/" + schedDate + ".json"); } catch { j = await nhlGet("schedule/" + schedDate); }
     if (tok !== nhlTok) return;
     const nav = h("div", { class: "ntabs" },
       j.previousStartDate ? h("button", { class: "btn", type: "button", text: "‹ Previous week", onclick: () => openSchedule(j.previousStartDate) }) : null,
@@ -1614,10 +1628,14 @@ async function openStandings(){
   nhlShow("NHL standings", nhlTabs("std"), skeleton());
   try {
     const d = standingsDate();
-    let j = await nhlGet("standings/" + d);
+    let j = null, asOf = d;
+    for (const day of [d, new Date(Date.parse(d + "T12:00:00Z") - 864e5).toISOString().slice(0, 10)]){
+      try { j = await nhlLocal("standings/" + day + ".json"); asOf = day; break; } catch {}
+    }
+    if (!j) j = await nhlGet("standings/" + d);
     if (!(j.standings || []).length) j = await nhlGet("standings/now");
     if (tok !== nhlTok) return;
-    stdData = { rows: j.standings || [], asOf: d };
+    stdData = { rows: j.standings || [], asOf };
     renderStandings();
   } catch (e){ if (tok === nhlTok) nhlShow("NHL standings", nhlTabs("std"), nhlErr("Standings didn't load (" + e.message + ").", openStandings)); }
 }
