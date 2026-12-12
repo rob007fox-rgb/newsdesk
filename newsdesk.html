@@ -197,6 +197,62 @@ a.hl-t:hover{text-decoration:underline;text-underline-offset:3px}
 .mwchip{font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);padding:1px 6px;border-radius:4px}
 .mwnote{font-size:11.5px;color:var(--fg-3);white-space:nowrap}
 
+/* NHL banner, box score, schedule, standings */
+.nhl{margin-bottom:22px}
+.nhl:empty{display:none}
+.nhl .block-h h2{color:var(--fg)}
+.nhl .block-h h2 small{font-size:12px;font-weight:500;color:var(--fg-3);margin-left:6px}
+.ncards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.ncard{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:var(--surface);min-width:0;text-align:left;font:inherit;color:inherit;width:100%;appearance:none}
+.ncard.click{cursor:pointer}
+.ncard.click:hover{background:var(--surface-2)}
+.ncard.last{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.nlab{font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--fg-3);display:flex;justify-content:space-between;gap:6px}
+.nlab b{color:var(--accent)}
+.nrow{display:flex;align-items:center;gap:8px;font-size:14px;min-width:0}
+.nrow img,.nlogo{width:24px;height:24px;flex:none;object-fit:contain}
+.nrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.nrow .sc{font-family:var(--font-head);font-size:21px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1}
+.nrow.lose{color:var(--fg-3)}
+.nfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--fg-3);flex-wrap:wrap}
+.nfoot .go{color:var(--accent);font-weight:600}
+.nres{font-weight:700;font-size:10.5px;padding:0 5px;border-radius:4px;border:1px solid currentColor;margin-right:6px}
+.nres.W{color:#2e9d5b}.nres.L,.nres.OTL{color:var(--right)}
+.ntabs{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ntabs .sp{flex:1}
+.nnote{font-size:12px;color:var(--fg-3);margin:0}
+.ntbl{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.ntbl th{font-size:10.5px;font-weight:600;color:var(--fg-3);text-transform:uppercase;letter-spacing:.04em;text-align:right;padding:6px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ntbl td{text-align:right;padding:6px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ntbl .l{text-align:left}
+.ntbl td.tm{display:flex;align-items:center;gap:8px}
+.ntbl td.tm img{width:20px;height:20px}
+.ntbl tr.me td{background:var(--accent-soft)}
+.ntbl tr.cut td{border-bottom:2px solid var(--fg-3)}
+.ntbl tr.tot td{font-weight:600;border-bottom:0}
+.ntbl .pim{font-weight:600}
+.nbox h3{margin:0 0 8px}
+.nscore{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;text-align:center}
+.nscore .tm{display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:600}
+.nscore .tm img{width:48px;height:48px}
+.nscore .big{font-family:var(--font-head);font-size:34px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nscore .st{font-size:12px;color:var(--fg-3);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.nev{display:grid;grid-template-columns:78px 22px minmax(0,1fr);gap:8px;align-items:start;padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.nev:last-child{border-bottom:0}
+.nev .t{color:var(--fg-3);font-variant-numeric:tabular-nums;font-size:12.5px;white-space:nowrap}
+.nev img{width:20px;height:20px}
+.nev .tag{font-size:10px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:4px;padding:0 5px;margin-left:6px}
+.nday h3{font-size:13px;margin:0 0 4px}
+.ngame{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.ngame:last-child{border-bottom:0}
+.ngame.me{background:var(--accent-soft);margin:0 -8px;padding-inline:8px;border-radius:6px}
+.ngame .t{color:var(--fg-3);font-size:12.5px}
+.ngame .mu{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.ngame .mu img{width:20px;height:20px}
+.ngame .mu b{font-variant-numeric:tabular-nums}
+.ngame .mu .lose{color:var(--fg-3)}
+@media (max-width:600px){ .ngame{grid-template-columns:minmax(0,1fr) auto} .ngame .t{grid-column:1/-1} }
+
 /* Settings */
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);width:min(880px,calc(100vw - 32px));max-height:calc(100vh - 48px);padding:0}
 dialog::backdrop{background:rgba(10,14,20,.45)}
@@ -267,8 +323,13 @@ textarea{width:100%;min-height:60px;resize:vertical}
 
 <div class="shell">
   <nav class="rail" id="rail" aria-label="Sections"></nav>
-  <div style="min-width:0"><div class="wx" id="wx" aria-label="Weather"></div><main id="main"></main></div>
+  <div style="min-width:0"><div class="nhl" id="nhl" aria-label="Canadiens"></div><div class="wx" id="wx" aria-label="Weather"></div><main id="main"></main></div>
 </div>
+
+<dialog id="nhlDlg">
+  <div class="dlg-h"><h2 id="nhlTitle">NHL</h2><button class="btn" id="nhlClose">Done</button></div>
+  <div class="dlg-b" id="nhlBody"></div>
+</dialog>
 
 <dialog id="dlg">
   <div class="dlg-h"><h2>Manage your news</h2><button class="btn" id="closeDlg">Done</button></div>
@@ -601,6 +662,7 @@ async function refreshAll(){
   await Promise.all(Array.from({ length: 6 }, worker));
   loadWeather(true);
   loadMarketWatch();
+  loadNhl(true);
   busy = false; store.set("nd.cache", cache); store.set("nd.method", method); store.set("nd.last", Date.now());
   render(); if (dlg.open) renderSettings();
 }
@@ -1271,16 +1333,340 @@ document.getElementById("homeForm").addEventListener("submit", async e => {
 document.getElementById("wxUnits").addEventListener("change", e => { cfg.weather.units = e.target.value; saveCfg(); loadWeather(true); });
 document.getElementById("wxAway").addEventListener("change", e => { cfg.weather.away = e.target.checked; saveCfg(); loadWeather(true); });
 
+/* ---------- NHL: Canadiens banner, box scores, schedule, standings ---------- */
+// Data: the NHL's public stats API (api-web.nhle.com, free, no key), read directly or through the same relays as the feeds.
+// No live scores anywhere: a result appears only once the game is final AND 4 hours have passed since its
+// estimated end (puck drop + 3 h). Standings are shown only through a date whose results are all visible.
+const NHL = { team: "MTL", api: "https://api-web.nhle.com/v1/", gameH: 3, holdH: 4 };
+const NHL_REVEAL_MS = (NHL.gameH + NHL.holdH) * 3600e3;
+const DARK = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : { matches: false };
+let nhlMethod = store.get("nd.nhlm", 0);
+let nhlSched = store.get("nd.nhl", null);     // {t, games}
+let nhlLoading = false, nhlTok = 0;
+async function nhlGet(path){
+  const url = NHL.api + path, order = [nhlMethod, ...[0, 1, 2].filter(i => i !== nhlMethod)];
+  let err = "";
+  for (const i of order){
+    try {
+      const j = JSON.parse(await fetchWithTimeout(METHODS[i].url(url), i === 0 ? 8000 : 15000));
+      if (nhlMethod !== i){ nhlMethod = i; store.set("nd.nhlm", i); }
+      return j;
+    } catch (e){ err = e.name === "AbortError" ? "timed out" : (e.message || "failed"); }
+  }
+  throw new Error(err || "could not load");
+}
+const nm = o => o == null ? "" : typeof o === "object" ? (o.default || "") : String(o);
+const gStart = g => Date.parse(g.startTimeUTC);
+const gDone = g => g.gameState === "OFF" || g.gameState === "FINAL";
+const gRevealAt = g => gStart(g) + NHL_REVEAL_MS;
+const gShown = g => gDone(g) && Date.now() >= gRevealAt(g);
+const gStarted = g => Date.now() >= gStart(g) || !["FUT", "PRE"].includes(g.gameState);
+const gOff = g => g.gameScheduleState && g.gameScheduleState !== "OK";
+const isMe = g => g.awayTeam.abbrev === NHL.team || g.homeTeam.abbrev === NHL.team;
+const logoOf = t => (DARK.matches && t.darkLogo) ? t.darkLogo : t.logo;
+const nLogo = (t, cls) => safeImg(logoOf(t)) ? h("img", { class: cls || "nlogo", src: logoOf(t), alt: "", loading: "lazy", onerror(){ this.style.visibility = "hidden"; } }) : h("span", { class: cls || "nlogo" });
+const tvOf = g => [...new Set((g.tvBroadcasts || []).map(b => b.network).filter(Boolean))].slice(0, 4);
+function slimTeam(t){ return { abbrev: t.abbrev, placeName: nm(t.placeName), commonName: nm(t.commonName), score: t.score, logo: t.logo, darkLogo: t.darkLogo }; }
+function slimGame(g){
+  return { id: g.id, gameType: g.gameType, startTimeUTC: g.startTimeUTC, gameState: g.gameState, gameScheduleState: g.gameScheduleState,
+    venue: nm(g.venue), tvBroadcasts: (g.tvBroadcasts || []).map(b => ({ network: b.network })), awayTeam: slimTeam(g.awayTeam), homeTeam: slimTeam(g.homeTeam),
+    periodDescriptor: g.periodDescriptor, gameOutcome: g.gameOutcome };
+}
+function fmtTime(t){ return new Date(t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZoneName: "short" }); }
+function fmtDay(t){
+  const d = new Date(t), today = new Date(); today.setHours(0, 0, 0, 0);
+  const diff = Math.round((new Date(d).setHours(0, 0, 0, 0) - today) / 864e5);
+  if (diff === 0) return d.getHours() >= 17 ? "Tonight" : "Today";
+  if (diff === 1) return "Tomorrow"; if (diff === -1) return "Yesterday";
+  return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+}
+const ORD = ["", "1st", "2nd", "3rd"];
+function perLabel(p, gameType){
+  if (!p) return "";
+  if (p.periodType === "SO") return "SO";
+  if (p.periodType === "OT") { const n = p.number - 3; return n > 1 ? n + "OT" : "OT"; }
+  return ORD[p.number] || p.number + "th";
+}
+function finalLabel(g){
+  const o = g.gameOutcome && g.gameOutcome.lastPeriodType;
+  if (o === "SO") return "Final/SO";
+  if (o === "OT"){ const n = (g.periodDescriptor && g.periodDescriptor.number || 4) - 3; return n > 1 ? `Final/${n}OT` : "Final/OT"; }
+  return "Final";
+}
+function myResult(g){
+  const me = g.awayTeam.abbrev === NHL.team ? g.awayTeam : g.homeTeam, them = me === g.awayTeam ? g.homeTeam : g.awayTeam;
+  if (me.score > them.score) return "W";
+  return g.gameOutcome && (g.gameOutcome.lastPeriodType === "OT" || g.gameOutcome.lastPeriodType === "SO") ? "OTL" : "L";
+}
+function nhlInSeason(games){
+  const now = Date.now();
+  return games.some(g => (g.gameType === 2 || g.gameType === 3) && Math.abs(gStart(g) - now) < 12 * 864e5);
+}
+async function loadNhl(force){
+  if (nhlLoading) return;
+  if (!force && nhlSched && Date.now() - nhlSched.t < 10 * 60e3) return renderNhl();
+  nhlLoading = true;
+  try {
+    const j = await nhlGet("club-schedule-season/" + NHL.team + "/now");
+    nhlSched = { t: Date.now(), games: (j.games || []).map(slimGame) };
+    store.set("nd.nhl", nhlSched);
+  } catch {}
+  finally { nhlLoading = false; renderNhl(); }
+}
+function teamRow(t, score, lose){
+  return h("div", { class: "nrow" + (lose ? " lose" : "") }, nLogo(t),
+    h("span", { class: "nm", text: (t.placeName + " " + t.commonName).trim() || t.abbrev }),
+    score != null ? h("span", { class: "sc", text: String(score) }) : null);
+}
+function lastCard(g){
+  const r = myResult(g), aw = g.awayTeam.score > g.homeTeam.score;
+  return h("button", { class: "ncard last click", type: "button", title: "Open the full box score", onclick: () => openBox(g) },
+    h("div", { class: "nlab" }, h("span", {}, h("b", { text: "Last game" }), " · " + fmtDay(gStart(g)))),
+    teamRow(g.awayTeam, g.awayTeam.score, !aw), teamRow(g.homeTeam, g.homeTeam.score, aw),
+    h("div", { class: "nfoot" }, h("span", {}, h("span", { class: "nres " + r, text: r }), finalLabel(g)), h("span", { class: "go", text: "Box score ›" })));
+}
+function revealLabel(t){
+  const d = fmtDay(t), tm = fmtTime(t);
+  return d === "Today" || d === "Tonight" ? "Result at " + tm : d === "Tomorrow" ? "Result tomorrow at " + tm : "Result " + d + " at " + tm;
+}
+function heldCard(g){
+  const state = gDone(g) ? "Final" : (Date.now() >= gStart(g) ? "Under way" : "Starting");
+  return h("div", { class: "ncard" },
+    h("div", { class: "nlab" }, h("span", {}, h("b", { text: fmtDay(gStart(g)) }), " · " + fmtTime(gStart(g)))),
+    teamRow(g.awayTeam), teamRow(g.homeTeam),
+    h("div", { class: "nfoot" }, h("span", { text: state + " · score hidden" }), h("span", { text: revealLabel(gRevealAt(g)) })));
+}
+function nextCard(g, i){
+  const tv = tvOf(g);
+  return h("div", { class: "ncard" },
+    h("div", { class: "nlab" }, h("span", {}, h("b", { text: i === 0 ? "Next" : "Then" }), " · " + fmtDay(gStart(g)) + " · " + fmtTime(gStart(g)))),
+    teamRow(g.awayTeam), teamRow(g.homeTeam),
+    h("div", { class: "nfoot" }, h("span", { text: g.venue || "" }), tv.length ? h("span", { text: "TV: " + tv.join(", ") }) : null));
+}
+function renderNhl(){
+  const box = document.getElementById("nhl");
+  const games = ((nhlSched && nhlSched.games) || []).filter(g => !gOff(g));
+  if (!games.length || !nhlInSeason(games)) return box.replaceChildren();
+  const now = Date.now(), byStart = (a, b) => gStart(a) - gStart(b);
+  const last = games.filter(gShown).sort(byStart).pop();
+  const held = games.filter(g => gStarted(g) && !gShown(g) && now - gStart(g) < 36 * 3600e3).sort(byStart);
+  const next = games.filter(g => !gStarted(g)).sort(byStart).slice(0, 2);
+  const tool = (label, fn) => h("button", { class: "secref", type: "button", text: label, onclick: fn });
+  box.replaceChildren(h("section", { class: "block" },
+    h("div", { class: "block-h" },
+      h("h2", {}, "Canadiens", h("small", { text: "NHL" })),
+      h("div", { class: "sec-tools" }, tool("NHL schedule", () => openSchedule()), tool("Standings", () => openStandings()))),
+    h("div", { class: "ncards" }, last ? lastCard(last) : null, ...held.map(heldCard), ...next.map(nextCard))));
+}
+
+/* NHL dialog */
+const nhlDlg = document.getElementById("nhlDlg"), nhlBody = document.getElementById("nhlBody");
+function nhlShow(title, ...kids){
+  document.getElementById("nhlTitle").textContent = title;
+  nhlBody.replaceChildren(...kids);
+  if (!nhlDlg.open) nhlDlg.showModal();
+}
+document.getElementById("nhlClose").onclick = () => nhlDlg.close();
+nhlDlg.addEventListener("click", e => { if (e.target === nhlDlg) nhlDlg.close(); });
+function nhlTabs(active, extra){
+  return h("div", { class: "ntabs" },
+    h("button", { class: "btn" + (active === "sched" ? " on" : ""), type: "button", text: "Schedule", onclick: () => openSchedule() }),
+    h("button", { class: "btn" + (active === "std" ? " on" : ""), type: "button", text: "Standings", onclick: () => openStandings() }),
+    h("span", { class: "sp" }), extra || null);
+}
+function nhlErr(msg, retry){ return h("div", { class: "wx-note" }, msg, h("button", { class: "linkbtn", type: "button", text: "Try again", onclick: retry })); }
+function tbl(head, rows, leftCols){
+  const L = new Set(leftCols || []);
+  return h("div", { class: "scroll" }, h("table", { class: "ntbl" },
+    h("thead", {}, h("tr", {}, ...head.map((c, i) => h("th", { class: L.has(i) ? "l" : null, text: c })))),
+    h("tbody", {}, ...rows)));
+}
+const td = (v, cls) => h("td", { class: cls || null, text: v == null ? "—" : String(v) });
+const pm = n => n == null ? "—" : n > 0 ? "+" + n : String(n);
+const pct3 = n => n == null ? "—" : Number(n).toFixed(3).replace(/^0/, "");
+
+/* Box score */
+const PEN_TYPE = { MIN: "minor", MAJ: "major", MIS: "misconduct", GMIS: "game misconduct", MAT: "match", BEN: "bench minor", PS: "penalty shot" };
+const humanize = s => (s || "").replace(/-/g, " ").replace(/^./, c => c.toUpperCase());
+async function openBox(g){
+  const tok = ++nhlTok;
+  nhlShow("Box score", nhlTabs(""), skeleton());
+  try {
+    const [b, l] = await Promise.all([nhlGet(`gamecenter/${g.id}/boxscore`), nhlGet(`gamecenter/${g.id}/landing`).catch(() => null)]);
+    if (tok !== nhlTok) return;
+    if (!gShown(b)) return nhlShow("Box score", nhlTabs(""), h("p", { class: "help", text: "This result isn't shown yet. " + revealLabel(gRevealAt(b)) + "." }));
+    nhlShow(`${b.awayTeam.abbrev} at ${b.homeTeam.abbrev}`, nhlTabs(""), ...boxView(b, l));
+  } catch (e){ if (tok === nhlTok) nhlShow("Box score", nhlTabs(""), nhlErr("The box score didn't load (" + e.message + ").", () => openBox(g))); }
+}
+function boxView(b, l){
+  const A = b.awayTeam, H = b.homeTeam, sum = (l && l.summary) || {};
+  const pa = (b.playerByGameStats || {}).awayTeam || {}, ph = (b.playerByGameStats || {}).homeTeam || {};
+  const skaters = p => [...(p.forwards || []), ...(p.defense || [])];
+  const add = (list, k) => list.reduce((s, x) => s + (Number(x[k]) || 0), 0);
+  const pens = (sum.penalties || []).flatMap(p => (p.penalties || []).map(x => ({ ...x, per: p.periodDescriptor })));
+  const teamPim = (abbrev, p) => pens.length ? pens.filter(x => nm(x.teamAbbrev) === abbrev).reduce((s, x) => s + (Number(x.duration) || 0), 0)
+    : add([...skaters(p), ...(p.goalies || [])], "pim");
+  const out = [];
+  // Final score
+  out.push(h("div", { class: "nscore" },
+    h("div", { class: "tm" }, nLogo(A, ""), h("span", { text: nm(A.placeName) + " " + nm(A.commonName) })),
+    h("div", {}, h("div", { class: "big", text: `${A.score} – ${H.score}` }), h("div", { class: "st", text: finalLabel(b) }),
+      h("p", { class: "nnote", text: [new Date(gStart(b)).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }), nm(b.venue)].filter(Boolean).join(" · ") })),
+    h("div", { class: "tm" }, nLogo(H, ""), h("span", { text: nm(H.placeName) + " " + nm(H.commonName) }))));
+  // Scoring by period
+  const periods = (sum.scoring || []).filter(p => p.periodDescriptor && p.periodDescriptor.periodType !== "SO");
+  if (periods.length){
+    const cnt = (p, ab) => (p.goals || []).filter(x => nm(x.teamAbbrev) === ab).length;
+    const so = b.gameOutcome && b.gameOutcome.lastPeriodType === "SO";
+    const line = t => { const per = periods.map(p => cnt(p, t.abbrev)); const s = per.reduce((a, c) => a + c, 0); return [...per, ...(so ? [t.score - s] : []), t.score]; };
+    const head = ["Goals", ...periods.map(p => perLabel(p.periodDescriptor)), ...(so ? ["SO"] : []), "T"];
+    out.push(h("section", {}, tbl(head, [A, H].map(t => h("tr", { class: t.abbrev === NHL.team ? "me" : null }, h("td", { class: "l tm" }, nLogo(t), t.abbrev), ...line(t).map(v => td(v)))), [0])));
+  }
+  // Team totals
+  const stat = (label, a, hm, cls) => h("tr", {}, td(label, "l"), td(a, cls), td(hm, cls));
+  out.push(h("section", {}, h("h3", { text: "Team stats" }), tbl(["", A.abbrev, H.abbrev], [
+    stat("Shots on goal", A.sog, H.sog),
+    stat("Penalty minutes", teamPim(A.abbrev, pa), teamPim(H.abbrev, ph), "pim"),
+    stat("Power-play goals", add(skaters(pa), "powerPlayGoals"), add(skaters(ph), "powerPlayGoals")),
+    stat("Hits", add(skaters(pa), "hits"), add(skaters(ph), "hits")),
+    stat("Blocked shots", add(skaters(pa), "blockedShots"), add(skaters(ph), "blockedShots")),
+    stat("Giveaways / takeaways", add(skaters(pa), "giveaways") + " / " + add(skaters(pa), "takeaways"), add(skaters(ph), "giveaways") + " / " + add(skaters(ph), "takeaways"))
+  ], [0])));
+  // Goals
+  const goals = (sum.scoring || []).flatMap(p => (p.goals || []).map(x => ({ ...x, per: p.periodDescriptor })));
+  const teamFor = ab => ab === A.abbrev ? A : H;
+  if (goals.length) out.push(h("section", {}, h("h3", { text: "Scoring" }), ...goals.map(x => {
+    const ast = (x.assists || []).map(a => `${nm(a.name)} (${a.assistsToDate})`).join(", ");
+    const str = x.strength && x.strength !== "ev" ? x.strength.toUpperCase() : "";
+    return h("div", { class: "nev" }, h("span", { class: "t", text: perLabel(x.per) + " " + (x.timeInPeriod || "") }), nLogo(teamFor(nm(x.teamAbbrev))),
+      h("span", {}, h("b", { text: `${nm(x.name)}${x.goalsToDate != null ? " (" + x.goalsToDate + ")" : ""}` }),
+        ast ? " — " + ast : " — unassisted", str ? h("span", { class: "tag", text: str }) : null, x.goalModifier === "empty-net" ? h("span", { class: "tag", text: "EN" }) : null,
+        h("span", { class: "nnote", style: "display:inline;margin-left:8px", text: `${x.awayScore}–${x.homeScore}` })));
+  })));
+  // Penalties
+  out.push(h("section", {}, h("h3", { text: `Penalties · ${A.abbrev} ${teamPim(A.abbrev, pa)} PIM · ${H.abbrev} ${teamPim(H.abbrev, ph)} PIM` }),
+    pens.length ? pens.map(x => {
+      const who = x.committedByPlayer ? `#${x.committedByPlayer.sweaterNumber || ""} ${nm(x.committedByPlayer.firstName)} ${nm(x.committedByPlayer.lastName)}`.trim() : "Team";
+      const served = x.servedBy ? ` (served by ${typeof x.servedBy === "object" ? nm(x.servedBy.lastName || x.servedBy.name || x.servedBy) : x.servedBy})` : "";
+      const drawn = x.drawnBy ? ` · drawn by ${nm(x.drawnBy.firstName)} ${nm(x.drawnBy.lastName)}` : "";
+      return h("div", { class: "nev" }, h("span", { class: "t", text: perLabel(x.per) + " " + (x.timeInPeriod || "") }), nLogo(teamFor(nm(x.teamAbbrev))),
+        h("span", {}, h("b", { text: who + served }), ` — ${humanize(x.descKey)}, ${x.duration} min ${PEN_TYPE[x.type] || ""}`.replace(/\s+$/, ""), h("span", { class: "nnote", style: "display:inline", text: drawn })));
+    }) : h("p", { class: "nnote", text: l ? "No penalties." : "Penalty details didn't load; team totals above come from the player stats." })));
+  // Players
+  for (const [t, p] of [[A, pa], [H, ph]]){
+    const sk = skaters(p), gs = (p.goalies || []).filter(x => x.toi && x.toi !== "00:00");
+    const skRows = sk.map(x => h("tr", {}, td(x.sweaterNumber), td(nm(x.name), "l"), td(x.position, "l"), td(x.goals), td(x.assists), td(x.points), td(pm(x.plusMinus)), td(x.pim, "pim"), td(x.sog), td(x.hits), td(x.blockedShots), td(x.toi)));
+    skRows.push(h("tr", { class: "tot" }, td(""), td("Totals", "l"), td("", "l"), td(add(sk, "goals")), td(add(sk, "assists")), td(add(sk, "points")), td(""), td(add(sk, "pim"), "pim"), td(add(sk, "sog")), td(add(sk, "hits")), td(add(sk, "blockedShots")), td("")));
+    out.push(h("section", { class: "nbox" }, h("h3", {}, nLogo(t), " " + nm(t.placeName) + " " + nm(t.commonName)),
+      tbl(["#", "Skater", "Pos", "G", "A", "P", "+/-", "PIM", "SOG", "Hit", "Blk", "TOI"], skRows, [1, 2]),
+      gs.length ? h("div", { style: "margin-top:10px" }, tbl(["#", "Goalie", "SA", "SV", "SV%", "GA", "PIM", "TOI", "Dec"],
+        gs.map(x => h("tr", {}, td(x.sweaterNumber), td(nm(x.name), "l"), td(x.shotsAgainst), td(x.saves), td(pct3(x.savePctg)), td(x.goalsAgainst), td(x.pim, "pim"), td(x.toi), td(x.decision))), [1])) : null));
+  }
+  return out;
+}
+
+/* Full schedule */
+let schedHabs = store.get("nd.nhlHabs", false), schedDate = null;
+const localISO = d => d.toLocaleDateString("en-CA");
+async function openSchedule(date){
+  const tok = ++nhlTok; schedDate = date || localISO(new Date());
+  nhlShow("NHL schedule", nhlTabs("sched"), skeleton());
+  try {
+    const j = await nhlGet("schedule/" + schedDate);
+    if (tok !== nhlTok) return;
+    const nav = h("div", { class: "ntabs" },
+      j.previousStartDate ? h("button", { class: "btn", type: "button", text: "‹ Previous week", onclick: () => openSchedule(j.previousStartDate) }) : null,
+      h("button", { class: "btn", type: "button", text: "This week", onclick: () => openSchedule() }),
+      j.nextStartDate ? h("button", { class: "btn", type: "button", text: "Next week ›", onclick: () => openSchedule(j.nextStartDate) }) : null,
+      h("span", { class: "sp" }),
+      h("label", { class: "btn", style: "cursor:pointer" }, h("input", { type: "checkbox", checked: schedHabs ? "" : null, onchange(e){ schedHabs = e.target.checked; store.set("nd.nhlHabs", schedHabs); openSchedule(schedDate); } }), "Canadiens only"));
+    const days = (j.gameWeek || []).map(d => {
+      const games = (d.games || []).filter(g => !schedHabs || isMe(g));
+      if (!games.length && schedHabs) return null;
+      const label = new Date(d.date + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+      return h("section", { class: "nday" }, h("h3", { text: label }), games.length ? games.map(schedRow) : h("p", { class: "nnote", text: "No games." }));
+    }).filter(Boolean);
+    nhlShow("NHL schedule", nhlTabs("sched"), nav,
+      h("p", { class: "nnote", text: "Times are in your current time zone. Scores appear 4 hours after a game ends." }),
+      ...(days.length ? days : [h("p", { class: "nnote", text: "No Canadiens games this week." })]));
+  } catch (e){ if (tok === nhlTok) nhlShow("NHL schedule", nhlTabs("sched"), nhlErr("The schedule didn't load (" + e.message + ").", () => openSchedule(schedDate))); }
+}
+function schedRow(g){
+  const show = gShown(g), A = g.awayTeam, H = g.homeTeam;
+  const status = gOff(g) ? (g.gameScheduleState === "PPD" ? "Postponed" : g.gameScheduleState === "CNCL" ? "Cancelled" : "Suspended")
+    : show ? finalLabel(g) : gStarted(g) ? revealLabel(gRevealAt(g)) : fmtTime(gStart(g));
+  const side = (t, other) => h("span", { class: show && t.score < other.score ? "lose" : null }, nLogo(t), " ", h("b", { text: t.abbrev }), show ? " " + t.score : "");
+  return h("div", { class: "ngame" + (isMe(g) ? " me" : "") },
+    h("span", { class: "t", text: status }),
+    h("span", { class: "mu" }, side(A, H), h("span", { class: "nnote", text: "at" }), side(H, A)),
+    show ? h("button", { class: "linkbtn", type: "button", text: "Box score ›", onclick: () => openBox(g) }) : h("span", { class: "nnote", text: tvOf(g).slice(0, 2).join(", ") }));
+}
+
+/* Standings */
+let stdMode = store.get("nd.nhlStd", "wild"), stdData = null;
+function standingsDate(){
+  // The latest day whose games are all past the hold, so standings never give away a hidden result.
+  const cut = new Date(Date.now() - NHL_REVEAL_MS).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  return new Date(Date.parse(cut + "T12:00:00Z") - 864e5).toISOString().slice(0, 10);
+}
+async function openStandings(){
+  const tok = ++nhlTok;
+  nhlShow("NHL standings", nhlTabs("std"), skeleton());
+  try {
+    const d = standingsDate();
+    let j = await nhlGet("standings/" + d);
+    if (!(j.standings || []).length) j = await nhlGet("standings/now");
+    if (tok !== nhlTok) return;
+    stdData = { rows: j.standings || [], asOf: d };
+    renderStandings();
+  } catch (e){ if (tok === nhlTok) nhlShow("NHL standings", nhlTabs("std"), nhlErr("Standings didn't load (" + e.message + ").", openStandings)); }
+}
+function stdRow(r, rank, cut){
+  const t = { logo: r.teamLogo, darkLogo: r.teamLogoDark };
+  return h("tr", { class: [nm(r.teamAbbrev) === NHL.team ? "me" : "", cut ? "cut" : ""].join(" ").trim() || null },
+    td(rank), h("td", { class: "l tm" }, nLogo(t), nm(r.teamCommonName) || nm(r.teamName)),
+    td(r.gamesPlayed), td(r.wins), td(r.losses), td(r.otLosses), h("td", { class: "pim", text: String(r.points) }), td(pct3(r.pointPctg)),
+    td(r.goalFor), td(r.goalAgainst), td(pm(r.goalDifferential)), td(`${r.l10Wins}-${r.l10Losses}-${r.l10OtLosses}`), td((r.streakCode || "") + (r.streakCount || "")));
+}
+const STD_HEAD = ["", "Team", "GP", "W", "L", "OT", "PTS", "P%", "GF", "GA", "Diff", "L10", "Strk"];
+function renderStandings(){
+  const rows = stdData.rows, out = [];
+  const by = (k, list) => [...list].sort((a, b) => (a[k] || 99) - (b[k] || 99));
+  const divs = [["Eastern", ["Atlantic", "Metropolitan"]], ["Western", ["Central", "Pacific"]]];
+  if (stdMode === "league") out.push(tbl(STD_HEAD, by("leagueSequence", rows).map((r, i) => stdRow(r, i + 1, i === 15)), [1]));
+  else for (const [conf, ds] of divs){
+    const inConf = rows.filter(r => r.conferenceName === conf);
+    if (!inConf.length) continue;
+    if (stdMode === "div"){
+      for (const dv of ds) out.push(h("section", {}, h("h3", { text: dv }), tbl(STD_HEAD, by("divisionSequence", inConf.filter(r => r.divisionName === dv)).map((r, i) => stdRow(r, i + 1)), [1])));
+    } else {
+      const tops = ds.flatMap(dv => by("divisionSequence", inConf.filter(r => r.divisionName === dv)).slice(0, 3));
+      for (const dv of ds) out.push(h("section", {}, h("h3", { text: dv }), tbl(STD_HEAD, tops.filter(r => r.divisionName === dv).map((r, i) => stdRow(r, i + 1)), [1])));
+      const wc = by("conferenceSequence", inConf.filter(r => !tops.includes(r)));
+      out.push(h("section", {}, h("h3", { text: conf + " wild card" }), tbl(STD_HEAD, wc.map((r, i) => stdRow(r, "WC" + (i + 1), i === 1)), [1])));
+    }
+  }
+  const mode = (v, label) => h("button", { class: "btn" + (stdMode === v ? " on" : ""), type: "button", text: label, onclick(){ stdMode = v; store.set("nd.nhlStd", v); renderStandings(); } });
+  const asOf = new Date(stdData.asOf + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  nhlShow("NHL standings", nhlTabs("std"),
+    h("div", { class: "ntabs" }, mode("wild", "Wild card"), mode("div", "Division"), mode("league", "League")),
+    h("p", { class: "nnote", text: "Through games of " + asOf + ", so no hidden result shows up early. OT = overtime and shootout losses." }),
+    ...out);
+}
+
 /* ---------- Start ---------- */
 syncBalance();
 render();
 loadWeather(false);
 renderWeather();
 loadMarketWatch();
+renderNhl();
+loadNhl(false);
+setInterval(() => { if (!document.hidden) loadNhl(false); }, 60 * 1000);
 const last = store.get("nd.last", 0);
 if (Date.now() - last > 5 * 60 * 1000) refreshAll();
 setInterval(() => { if (!document.hidden) refreshAll(); }, 15 * 60 * 1000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden){ loadWeather(false); if (Date.now() - store.get("nd.last", 0) > 15 * 60 * 1000) refreshAll(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden){ loadWeather(false); loadNhl(false); if (Date.now() - store.get("nd.last", 0) > 15 * 60 * 1000) refreshAll(); } });
 </script>
 </body>
 </html>
