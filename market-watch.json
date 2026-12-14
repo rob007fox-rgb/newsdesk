@@ -1,7 +1,15 @@
 {
-  "updated": "2026-12-11T11:48:09Z",
+  "updated": "2026-12-14T11:37:16Z",
   "note": "Written each weekday by the Oracle Federal Market Watch scheduled task. Public facts only: headline, source, date, link, a neutral one-line summary and a topic tag.",
   "items": [
+    {
+      "date": "2026-12-11",
+      "headline": "Senate inches closer on vote to avoid an end-of-day government shutdown",
+      "source": "WUNC (NPR)",
+      "url": "https://www.wunc.org/news/2026-12-11/senate-inches-closer-on-vote-to-avoid-an-end-of-day-government-shutdown",
+      "summary": "The Senate voted 82-14 to pass the House stopgap that keeps most federal funding at current levels through March 19, 2027, sending it to the President.",
+      "tag": "FY27 funding"
+    },
     {
       "date": "2026-12-10",
       "headline": "Oracle's Larry Ellison defends VA EHRM as lawmakers weigh oversight steps",
