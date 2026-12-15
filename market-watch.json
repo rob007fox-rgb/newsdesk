@@ -1,7 +1,15 @@
 {
-  "updated": "2026-12-14T11:37:16Z",
+  "updated": "2026-12-15T11:47:40Z",
   "note": "Written each weekday by the Oracle Federal Market Watch scheduled task. Public facts only: headline, source, date, link, a neutral one-line summary and a topic tag.",
   "items": [
+    {
+      "date": "2026-12-14",
+      "headline": "Oracle revenue grows 38% to $22.1B and beats forecasts, backlog slips from $664B to $638B",
+      "source": "StockAnalysis",
+      "url": "https://stockanalysis.com/news/orcl-q2-fy2027-earnings-beat/",
+      "summary": "Oracle reported fiscal 2027 second-quarter revenue of $22.1 billion, up 38%, with cloud infrastructure revenue up 146% and remaining performance obligations of $638 billion.",
+      "tag": "Oracle earnings"
+    },
     {
       "date": "2026-12-11",
       "headline": "Senate inches closer on vote to avoid an end-of-day government shutdown",
