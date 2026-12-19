@@ -1374,7 +1374,8 @@ const nm = o => o == null ? "" : typeof o === "object" ? (o.default || "") : Str
 const gStart = g => Date.parse(g.startTimeUTC);
 const gDone = g => g.gameState === "OFF" || g.gameState === "FINAL";
 const gRevealAt = g => gStart(g) + NHL_REVEAL_MS;
-const gShown = g => gDone(g) && Date.now() >= gRevealAt(g);
+// Only Canadiens results wait out the hold; other games show their score as soon as they are final.
+const gShown = g => gDone(g) && (!isMe(g) || Date.now() >= gRevealAt(g));
 const gStarted = g => Date.now() >= gStart(g) || !["FUT", "PRE"].includes(g.gameState);
 const gOff = g => g.gameScheduleState && g.gameScheduleState !== "OK";
 const isMe = g => g.awayTeam.abbrev === NHL.team || g.homeTeam.abbrev === NHL.team;
@@ -1611,7 +1612,7 @@ async function openSchedule(date){
       return h("section", { class: "nday" }, h("h3", { text: label }), games.length ? games.map(g => schedRow(g, false, back)) : h("p", { class: "nnote", text: "No games." }));
     }).filter(Boolean);
     nhlShow("NHL schedule", nhlTabs("sched"), nav,
-      h("p", { class: "nnote", text: "Times are in your current time zone. Scores appear 4 hours after a game ends. Tap a final score for its box score." }),
+      h("p", { class: "nnote", text: "Times are in your current time zone. Scores show once a game is final; Canadiens scores wait 4 hours after the game ends. Tap a final score for its box score." }),
       ...(days.length ? days : [h("p", { class: "nnote", text: "No Canadiens games this week." })]));
   } catch (e){ if (tok === nhlTok) nhlShow("NHL schedule", nhlTabs("sched"), nhlErr("The schedule didn't load (" + e.message + ").", () => openSchedule(schedDate))); }
 }
@@ -1619,7 +1620,7 @@ function schedRow(g, withDate, back){
   const show = gShown(g), A = g.awayTeam, H = g.homeTeam;
   const day = withDate ? new Date(gStart(g)).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) + " · " : "";
   const status = gOff(g) ? (g.gameScheduleState === "PPD" ? "Postponed" : g.gameScheduleState === "CNCL" ? "Cancelled" : "Suspended")
-    : show ? finalLabel(g) : gStarted(g) ? revealLabel(gRevealAt(g)) : fmtTime(gStart(g));
+    : show ? finalLabel(g) : gStarted(g) ? (isMe(g) ? revealLabel(gRevealAt(g)) : "In progress") : fmtTime(gStart(g));
   const side = (t, other) => h("span", { class: show && t.score < other.score ? "lose" : null }, nLogo(t), " ", h("b", { text: t.abbrev }), show ? " " + t.score : "");
   const kids = [h("span", { class: "t", text: day + status }),
     h("span", { class: "mu" }, side(A, H), h("span", { class: "nnote", text: "at" }), side(H, A)),
@@ -1654,9 +1655,12 @@ async function openTeamGames(r){
 /* Standings */
 let stdMode = store.get("nd.nhlStd", "wild"), stdData = null;
 function standingsDate(){
-  // The latest day whose games are all past the hold, so standings never give away a hidden result.
-  const cut = new Date(Date.now() - NHL_REVEAL_MS).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
-  return new Date(Date.parse(cut + "T12:00:00Z") - 864e5).toISOString().slice(0, 10);
+  // Current standings, unless a Canadiens result is still on hold: then standings from the day before that game.
+  const et = t => new Date(t).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  const held = ((nhlSched && nhlSched.games) || []).filter(g => !gOff(g) && gStarted(g) && !gShown(g) && Date.now() - gStart(g) < 36 * 3600e3);
+  if (!held.length) return et(Date.now());
+  const first = Math.min(...held.map(gStart));
+  return new Date(Date.parse(et(first) + "T12:00:00Z") - 864e5).toISOString().slice(0, 10);
 }
 async function openStandings(){
   const tok = ++nhlTok;
@@ -1670,7 +1674,7 @@ async function openStandings(){
     if (!j) j = await nhlGet("standings/" + d);
     if (!(j.standings || []).length) j = await nhlGet("standings/now");
     if (tok !== nhlTok) return;
-    stdData = { rows: j.standings || [], asOf };
+    stdData = { rows: j.standings || [], asOf, held: d !== new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }) };
     renderStandings();
   } catch (e){ if (tok === nhlTok) nhlShow("NHL standings", nhlTabs("std"), nhlErr("Standings didn't load (" + e.message + ").", openStandings)); }
 }
@@ -1703,7 +1707,7 @@ function renderStandings(){
   const asOf = new Date(stdData.asOf + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
   nhlShow("NHL standings", nhlTabs("std"),
     h("div", { class: "ntabs" }, mode("wild", "Wild card"), mode("div", "Division"), mode("league", "League")),
-    h("p", { class: "nnote", text: "Through games of " + asOf + ", so no hidden result shows up early. OT = overtime and shootout losses. Tap a team for its games and box scores." }),
+    h("p", { class: "nnote", text: (stdData.held ? "Through games of " + asOf + ", held back until the Canadiens result shows. " : "Current as of " + asOf + ". ") + "OT = overtime and shootout losses. Tap a team for its games and box scores." }),
     ...out);
 }
 
