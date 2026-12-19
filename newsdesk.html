@@ -243,8 +243,14 @@ a.hl-t:hover{text-decoration:underline;text-underline-offset:3px}
 .nev img{width:20px;height:20px}
 .nev .tag{font-size:10px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:4px;padding:0 5px;margin-left:6px}
 .nday h3{font-size:13px;margin:0 0 4px}
-.ngame{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.ngame{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}
 .ngame:last-child{border-bottom:0}
+button.ngame{width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--line);cursor:pointer;appearance:none;-webkit-appearance:none}
+button.ngame:hover{background:var(--surface-2)}
+button.ngame.me{background:var(--accent-soft);width:calc(100% + 16px)}
+.ngame .go{color:var(--accent);font-weight:600;font-size:13px;white-space:nowrap}
+.ntbl tr.click{cursor:pointer}
+.ntbl tr.click:hover td{background:var(--surface-2)}
 .ngame.me{background:var(--accent-soft);margin:0 -8px;padding-inline:8px;border-radius:6px}
 .ngame .t{color:var(--fg-3);font-size:12.5px}
 .ngame .mu{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
@@ -1472,7 +1478,7 @@ function renderNhl(){
 const nhlDlg = document.getElementById("nhlDlg"), nhlBody = document.getElementById("nhlBody");
 function nhlShow(title, ...kids){
   document.getElementById("nhlTitle").textContent = title;
-  nhlBody.replaceChildren(...kids);
+  nhlBody.replaceChildren(...kids.filter(k => k != null));
   if (!nhlDlg.open) nhlDlg.showModal();
 }
 document.getElementById("nhlClose").onclick = () => nhlDlg.close();
@@ -1497,17 +1503,18 @@ const pct3 = n => n == null ? "—" : Number(n).toFixed(3).replace(/^0/, "");
 /* Box score */
 const PEN_TYPE = { MIN: "minor", MAJ: "major", MIS: "misconduct", GMIS: "game misconduct", MAT: "match", BEN: "bench minor", PS: "penalty shot" };
 const humanize = s => (s || "").replace(/-/g, " ").replace(/^./, c => c.toUpperCase());
-async function openBox(g){
+async function openBox(g, back){
   const tok = ++nhlTok;
-  nhlShow("Box score", nhlTabs(""), skeleton());
+  const tabs = () => nhlTabs("", back ? h("button", { class: "btn", type: "button", text: "‹ Back", onclick: back }) : null);
+  nhlShow("Box score", tabs(), skeleton());
   try {
     let b, l;
     try { const j = await nhlLocal(`box/${g.id}.json`); b = j.boxscore; l = j.landing; }
     catch { [b, l] = await Promise.all([nhlGet(`gamecenter/${g.id}/boxscore`), nhlGet(`gamecenter/${g.id}/landing`).catch(() => null)]); }
     if (tok !== nhlTok) return;
-    if (!gShown(b)) return nhlShow("Box score", nhlTabs(""), h("p", { class: "help", text: "This result isn't shown yet. " + revealLabel(gRevealAt(b)) + "." }));
-    nhlShow(`${b.awayTeam.abbrev} at ${b.homeTeam.abbrev}`, nhlTabs(""), ...boxView(b, l));
-  } catch (e){ if (tok === nhlTok) nhlShow("Box score", nhlTabs(""), nhlErr("The box score didn't load (" + e.message + ").", () => openBox(g))); }
+    if (!gShown(b)) return nhlShow("Box score", tabs(), h("p", { class: "help", text: "This result isn't shown yet. " + revealLabel(gRevealAt(b)) + "." }));
+    nhlShow(`${b.awayTeam.abbrev} at ${b.homeTeam.abbrev}`, tabs(), ...boxView(b, l));
+  } catch (e){ if (tok === nhlTok) nhlShow("Box score", tabs(), nhlErr("The box score didn't load (" + e.message + ").", () => openBox(g, back))); }
 }
 function boxView(b, l){
   const A = b.awayTeam, H = b.homeTeam, sum = (l && l.summary) || {};
@@ -1583,37 +1590,65 @@ async function openSchedule(date){
   const tok = ++nhlTok;
   nhlShow("NHL schedule", nhlTabs("sched"), skeleton());
   try {
-    let j = null;
-    if (!date){ try { const ix = await nhlLocal("schedule/index.json"); date = ix.current; } catch {} }
+    let j = null, ix = null;
+    try { ix = await nhlLocal("schedule/index.json"); } catch {}
+    if (!date && ix) date = ix.current;
     schedDate = date || localISO(new Date());
     try { j = await nhlLocal("schedule/" + schedDate + ".json"); } catch { j = await nhlGet("schedule/" + schedDate); }
     if (tok !== nhlTok) return;
+    const canGo = d => d && (!ix || (ix.weeks || []).includes(d));   // only weeks the data job has saved
+    const back = (wk => () => openSchedule(wk))(schedDate);
     const nav = h("div", { class: "ntabs" },
-      j.previousStartDate ? h("button", { class: "btn", type: "button", text: "‹ Previous week", onclick: () => openSchedule(j.previousStartDate) }) : null,
+      canGo(j.previousStartDate) ? h("button", { class: "btn", type: "button", text: "‹ Previous week", onclick: () => openSchedule(j.previousStartDate) }) : null,
       h("button", { class: "btn", type: "button", text: "This week", onclick: () => openSchedule() }),
-      j.nextStartDate ? h("button", { class: "btn", type: "button", text: "Next week ›", onclick: () => openSchedule(j.nextStartDate) }) : null,
+      canGo(j.nextStartDate) ? h("button", { class: "btn", type: "button", text: "Next week ›", onclick: () => openSchedule(j.nextStartDate) }) : null,
       h("span", { class: "sp" }),
       h("label", { class: "btn", style: "cursor:pointer" }, h("input", { type: "checkbox", checked: schedHabs ? "" : null, onchange(e){ schedHabs = e.target.checked; store.set("nd.nhlHabs", schedHabs); openSchedule(schedDate); } }), "Canadiens only"));
     const days = (j.gameWeek || []).map(d => {
       const games = (d.games || []).filter(g => !schedHabs || isMe(g));
       if (!games.length && schedHabs) return null;
       const label = new Date(d.date + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
-      return h("section", { class: "nday" }, h("h3", { text: label }), games.length ? games.map(schedRow) : h("p", { class: "nnote", text: "No games." }));
+      return h("section", { class: "nday" }, h("h3", { text: label }), games.length ? games.map(g => schedRow(g, false, back)) : h("p", { class: "nnote", text: "No games." }));
     }).filter(Boolean);
     nhlShow("NHL schedule", nhlTabs("sched"), nav,
-      h("p", { class: "nnote", text: "Times are in your current time zone. Scores appear 4 hours after a game ends." }),
+      h("p", { class: "nnote", text: "Times are in your current time zone. Scores appear 4 hours after a game ends. Tap a final score for its box score." }),
       ...(days.length ? days : [h("p", { class: "nnote", text: "No Canadiens games this week." })]));
   } catch (e){ if (tok === nhlTok) nhlShow("NHL schedule", nhlTabs("sched"), nhlErr("The schedule didn't load (" + e.message + ").", () => openSchedule(schedDate))); }
 }
-function schedRow(g){
+function schedRow(g, withDate, back){
   const show = gShown(g), A = g.awayTeam, H = g.homeTeam;
+  const day = withDate ? new Date(gStart(g)).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) + " · " : "";
   const status = gOff(g) ? (g.gameScheduleState === "PPD" ? "Postponed" : g.gameScheduleState === "CNCL" ? "Cancelled" : "Suspended")
     : show ? finalLabel(g) : gStarted(g) ? revealLabel(gRevealAt(g)) : fmtTime(gStart(g));
   const side = (t, other) => h("span", { class: show && t.score < other.score ? "lose" : null }, nLogo(t), " ", h("b", { text: t.abbrev }), show ? " " + t.score : "");
-  return h("div", { class: "ngame" + (isMe(g) ? " me" : "") },
-    h("span", { class: "t", text: status }),
+  const kids = [h("span", { class: "t", text: day + status }),
     h("span", { class: "mu" }, side(A, H), h("span", { class: "nnote", text: "at" }), side(H, A)),
-    show ? h("button", { class: "linkbtn", type: "button", text: "Box score ›", onclick: () => openBox(g) }) : h("span", { class: "nnote", text: tvOf(g).slice(0, 2).join(", ") }));
+    show ? h("span", { class: "go", text: "Box score ›" }) : h("span", { class: "nnote", text: tvOf(g).slice(0, 2).join(", ") })];
+  const cls = "ngame" + (isMe(g) && !withDate ? " me" : "");
+  return show ? h("button", { class: cls, type: "button", title: "Open the box score", onclick: () => openBox(g, back) }, ...kids) : h("div", { class: cls }, ...kids);
+}
+
+/* One team's games (from standings) */
+async function openTeamGames(r){
+  const tok = ++nhlTok, ab = nm(r.teamAbbrev), name = nm(r.teamName) || nm(r.teamCommonName) || ab;
+  const tabs = () => nhlTabs("std", h("button", { class: "btn", type: "button", text: "‹ Standings", onclick: () => { ++nhlTok; renderStandings(); } }));
+  nhlShow(name, tabs(), skeleton());
+  try {
+    const ix = await nhlLocal("schedule/index.json");
+    const weeks = await Promise.all((ix.weeks || []).map(d => nhlLocal("schedule/" + d + ".json").catch(() => null)));
+    if (tok !== nhlTok) return;
+    const seen = new Set(), games = [];
+    for (const w of weeks) if (w) for (const d of w.gameWeek || []) for (const g of d.games || [])
+      if ((g.awayTeam.abbrev === ab || g.homeTeam.abbrev === ab) && !seen.has(g.id)){ seen.add(g.id); games.push(g); }
+    games.sort((a, b) => gStart(a) - gStart(b));
+    const past = games.filter(g => gStarted(g) || gOff(g)).reverse(), next = games.filter(g => !gStarted(g) && !gOff(g));
+    const back = () => openTeamGames(r);
+    nhlShow(name, tabs(),
+      h("p", { class: "nnote", text: "The last two weeks and the coming week. Tap a final score for its box score." }),
+      past.length ? h("section", { class: "nday" }, h("h3", { text: "Results" }), ...past.map(g => schedRow(g, true, back))) : null,
+      next.length ? h("section", { class: "nday" }, h("h3", { text: "Upcoming" }), ...next.map(g => schedRow(g, true, back))) : null,
+      games.length ? null : h("p", { class: "nnote", text: "No games in the saved schedule." }));
+  } catch (e){ if (tok === nhlTok) nhlShow(name, tabs(), nhlErr("This team's games didn't load (" + e.message + ").", () => openTeamGames(r))); }
 }
 
 /* Standings */
@@ -1641,7 +1676,7 @@ async function openStandings(){
 }
 function stdRow(r, rank, cut){
   const t = { logo: r.teamLogo, darkLogo: r.teamLogoDark };
-  return h("tr", { class: [nm(r.teamAbbrev) === NHL.team ? "me" : "", cut ? "cut" : ""].join(" ").trim() || null },
+  return h("tr", { class: ["click", nm(r.teamAbbrev) === NHL.team ? "me" : "", cut ? "cut" : ""].join(" ").trim(), title: "Show this team's games", onclick: () => openTeamGames(r) },
     td(rank), h("td", { class: "l tm" }, nLogo(t), nm(r.teamCommonName) || nm(r.teamName)),
     td(r.gamesPlayed), td(r.wins), td(r.losses), td(r.otLosses), h("td", { class: "pim", text: String(r.points) }), td(pct3(r.pointPctg)),
     td(r.goalFor), td(r.goalAgainst), td(pm(r.goalDifferential)), td(`${r.l10Wins}-${r.l10Losses}-${r.l10OtLosses}`), td((r.streakCode || "") + (r.streakCount || "")));
@@ -1668,7 +1703,7 @@ function renderStandings(){
   const asOf = new Date(stdData.asOf + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
   nhlShow("NHL standings", nhlTabs("std"),
     h("div", { class: "ntabs" }, mode("wild", "Wild card"), mode("div", "Division"), mode("league", "League")),
-    h("p", { class: "nnote", text: "Through games of " + asOf + ", so no hidden result shows up early. OT = overtime and shootout losses." }),
+    h("p", { class: "nnote", text: "Through games of " + asOf + ", so no hidden result shows up early. OT = overtime and shootout losses. Tap a team for its games and box scores." }),
     ...out);
 }
 
