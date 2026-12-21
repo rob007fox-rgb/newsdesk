@@ -1,7 +1,15 @@
 {
-  "updated": "2026-12-18T11:37:46Z",
+  "updated": "2026-12-21T11:42:40Z",
   "note": "Written each weekday by the Oracle Federal Market Watch scheduled task. Public facts only: headline, source, date, link, a neutral one-line summary and a topic tag.",
   "items": [
+    {
+      "date": "2026-12-18",
+      "headline": "VA migrates about 3 petabytes of veteran data to Oracle's cloud for EHRM",
+      "source": "FedScoop",
+      "url": "https://fedscoop.com/va-migrates-about-3-petabytes-of-veteran-data-to-oracles-cloud-for-ehrm/",
+      "summary": "The Department of Veterans Affairs said it moved about 3 petabytes of veteran health data on its Health Data Intelligence platform to Oracle Cloud Infrastructure as part of its EHR modernization.",
+      "tag": "OCI at VA"
+    },
     {
       "date": "2026-12-14",
       "headline": "Oracle revenue grows 38% to $22.1B and beats forecasts, backlog slips from $664B to $638B",
