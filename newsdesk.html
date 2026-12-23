@@ -475,15 +475,15 @@ const DEFAULTS = {
       { name: "SpaceX in the news", url: "https://news.google.com/rss/search?q=SpaceX%20-site%3Awashingtonpost.com%20-site%3Awsj.com%20-site%3Abloomberg.com%20-site%3Aft.com%20-site%3Anytimes.com%20-site%3Abusinessinsider.com%20-site%3Atheinformation.com%20-site%3Areuters.com&hl=en-US&gl=US&ceid=US:en", lean: "NR", limit: 8 }
     ]},
     { id: "ibm", name: "IBM", sources: [
-      { name: "IBM in the news", url: "https://news.google.com/rss/search?q=IBM%20-site%3Awashingtonpost.com%20-site%3Awsj.com%20-site%3Abloomberg.com%20-site%3Aft.com%20-site%3Anytimes.com%20-site%3Abusinessinsider.com%20-site%3Atheinformation.com%20-site%3Areuters.com%20-site%3Acnbc.com%20-site%3Abarrons.com%20-site%3Amarketwatch.com%20-site%3Aseekingalpha.com&hl=en-US&gl=US&ceid=US:en", lean: "NR", priority: true, limit: 12 },
-      { name: "IBM rumors & speculation", url: "https://news.google.com/rss/search?q=IBM%20%28rumor%20OR%20rumors%20OR%20reportedly%20OR%20%22people%20familiar%22%20OR%20%22sources%20say%22%20OR%20speculation%20OR%20%22in%20talks%22%20OR%20layoffs%20OR%20%22resource%20action%22%20OR%20%22could%20buy%22%20OR%20considering%29%20-site%3Awashingtonpost.com%20-site%3Awsj.com%20-site%3Abloomberg.com%20-site%3Aft.com%20-site%3Anytimes.com%20-site%3Abusinessinsider.com%20-site%3Atheinformation.com%20-site%3Areuters.com%20-site%3Acnbc.com%20-site%3Abarrons.com%20-site%3Amarketwatch.com%20-site%3Aseekingalpha.com&hl=en-US&gl=US&ceid=US:en", lean: "NR", limit: 10 },
-      { name: "IBM stock & analysts", url: "https://news.google.com/rss/search?q=%28%22IBM%20stock%22%20OR%20%22IBM%20shares%22%29%20%28analyst%20OR%20forecast%20OR%20outlook%20OR%20upgrade%20OR%20downgrade%29%20-site%3Awashingtonpost.com%20-site%3Awsj.com%20-site%3Abloomberg.com%20-site%3Aft.com%20-site%3Anytimes.com%20-site%3Abusinessinsider.com%20-site%3Atheinformation.com%20-site%3Areuters.com%20-site%3Acnbc.com%20-site%3Abarrons.com%20-site%3Amarketwatch.com%20-site%3Aseekingalpha.com&hl=en-US&gl=US&ceid=US:en", lean: "NR", limit: 6 },
+      { name: "IBM in the news", url: "https://news.google.com/rss/search?q=IBM&hl=en-US&gl=US&ceid=US:en", lean: "NR", priority: true, limit: 12 },
+      { name: "IBM rumors & speculation", url: "https://news.google.com/rss/search?q=IBM%20%28rumor%20OR%20reportedly%20OR%20%22people%20familiar%22%20OR%20%22in%20talks%22%20OR%20layoffs%20OR%20%22resource%20action%22%29&hl=en-US&gl=US&ceid=US:en", lean: "NR", limit: 10 },
+      { name: "IBM stock & analysts", url: "https://news.google.com/rss/search?q=%28%22IBM%20stock%22%20OR%20%22IBM%20shares%22%29%20%28analyst%20OR%20forecast%20OR%20outlook%20OR%20upgrade%20OR%20downgrade%29&hl=en-US&gl=US&ceid=US:en", lean: "NR", limit: 6 },
       { name: "IBM Newsroom", url: "https://news.google.com/rss/search?q=site%3Anewsroom.ibm.com&hl=en-US&gl=US&ceid=US:en", lean: "NR", limit: 6 },
       { name: "The Register · IBM", url: "https://www.theregister.com/headlines.atom", lean: "NR", match: "IBM, Red Hat, watsonx, HashiCorp, Arvind Krishna, mainframe" },
       { name: "ZDNET · IBM", url: "https://www.zdnet.com/news/rss.xml", lean: "NR", match: "IBM, Red Hat, watsonx, HashiCorp" }
     ]},
     { id: "ai", name: "AI", sources: [
-      { name: "AI in the news", url: "https://news.google.com/rss/search?q=%28%22artificial%20intelligence%22%20OR%20OpenAI%20OR%20Anthropic%20OR%20%22Google%20Gemini%22%20OR%20%22generative%20AI%22%29%20-site%3Awashingtonpost.com%20-site%3Awsj.com%20-site%3Abloomberg.com%20-site%3Aft.com%20-site%3Anytimes.com%20-site%3Abusinessinsider.com%20-site%3Atheinformation.com%20-site%3Areuters.com%20-site%3Acnbc.com%20-site%3Abarrons.com%20-site%3Amarketwatch.com%20-site%3Aseekingalpha.com&hl=en-US&gl=US&ceid=US:en", lean: "NR", limit: 10 },
+      { name: "AI in the news", url: "https://news.google.com/rss/search?q=%28%22artificial%20intelligence%22%20OR%20OpenAI%20OR%20Anthropic%20OR%20%22Google%20Gemini%22%20OR%20%22generative%20AI%22%29&hl=en-US&gl=US&ceid=US:en", lean: "NR", limit: 10 },
       { name: "TechCrunch · AI", url: "https://techcrunch.com/category/artificial-intelligence/feed/", lean: "NR" },
       { name: "VentureBeat · AI", url: "https://venturebeat.com/category/ai/feed/", lean: "NR" },
       { name: "Ars Technica · AI", url: "https://arstechnica.com/ai/feed/", lean: "NR" },
@@ -553,6 +553,14 @@ if ((cfg.rev || 0) < 7){
   if (cfg.blockSites == null) cfg.blockSites = DEFAULTS.blockSites;
   if (cfg.allowSites == null) cfg.allowSites = DEFAULTS.allowSites;
   cfg.rev = 7;
+}
+if ((cfg.rev || 0) < 8){
+  // The first IBM and AI feeds had search addresses too long for the free relays; swap in the shorter ones.
+  for (const id of ["ibm", "ai"]){
+    const mine = cfg.sections.find(x => x.id === id), d = DEFAULTS.sections.find(x => x.id === id);
+    if (mine && d) mine.sources = structuredClone(d.sources);
+  }
+  cfg.rev = 8;
 }
 if ((cfg.rev || 0) < 6){
   // One-time reorder of an existing setup; sections you created yourself go just above Loudoun Local.
@@ -661,11 +669,13 @@ function parseXml(text){
 function parseJson(text){
   const j = JSON.parse(text);
   if (j.status !== "ok") throw new Error(j.message || "relay refused");
-  return (j.items || []).map(i => ({
-    title: htmlToText(i.title), link: i.link, desc: htmlToText(i.description).slice(0, 320),
+  return (j.items || []).map(i => {
+    let title = htmlToText(i.title), via = "";
+    if (/news\.google\./.test(i.link || "")){ const k = title.lastIndexOf(" - "); if (k > 0){ via = title.slice(k + 3); title = title.slice(0, k); } }
+    return { title, via, link: i.link, desc: via ? "" : htmlToText(i.description).slice(0, 320),
     img: i.thumbnail || (i.enclosure && /image/.test(i.enclosure.type || "") ? i.enclosure.link : "") || firstImg(i.content || i.description),
-    t: Date.parse((i.pubDate || "").replace(" ", "T") + "Z") || 0
-  })).filter(i => i.title && /^https?:\/\//.test(i.link || ""));
+    t: Date.parse((i.pubDate || "").replace(" ", "T") + "Z") || 0 };
+  }).filter(i => i.title && /^https?:\/\//.test(i.link || ""));
 }
 
 /* ---------- Refresh ---------- */
@@ -701,6 +711,7 @@ function hasWord(hay, w){
 const mutedList = () => cfg.muted.split(",").map(w => w.trim().toLowerCase()).filter(Boolean);
 // Paywalled or login-only sites: their stories are dropped wherever they turn up (mostly Google News results).
 // "Allowed" entries (like The Athletic, which you subscribe to) win over a blocked domain.
+const NAME_ALIAS = { wsj: "wallstreetjournal", nytimes: "newyorktimes", latimes: "losangelestimes", ft: "financialtimes" };
 function isBlocked(it, feedUrl){
   const list = (cfg.blockSites || "").split(",").map(w => w.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "")).filter(Boolean);
   if (!list.length) return false;
@@ -709,7 +720,15 @@ function isBlocked(it, feedUrl){
   if (!it.viaUrl){ try { const f = new URL(it.link); full = f.hostname.toLowerCase().replace(/^www\./, "") + f.pathname.toLowerCase(); } catch {} }
   const allow = (cfg.allowSites || "").split(",").map(w => w.trim().toLowerCase().replace(/^www\./, "")).filter(Boolean);
   if (allow.some(a => full.startsWith(a))) return false;
-  return list.some(d => host === d || host.endsWith("." + d));
+  if (list.some(d => host === d || host.endsWith("." + d))) return true;
+  // Google News items read through a relay carry only the outlet's name ("The Wall Street Journal").
+  if (!it.viaUrl && it.via){
+    const name = it.via.toLowerCase().replace(/[^a-z]/g, "");
+    if (name === "theathletic") return false;
+    return list.some(d => { const base = d.split(".")[0].replace(/[^a-z]/g, ""), alias = NAME_ALIAS[base];
+      return (alias && name.includes(alias)) || (base.length >= 4 && name.includes(base)); });
+  }
+  return false;
 }
 const normTitle = t => t.toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").slice(0, 70);
 /* ---------- Market Watch ---------- */
@@ -1190,7 +1209,7 @@ document.getElementById("loadCfg").onclick = () => {
 document.getElementById("resetCfg").onclick = function(){
   if (!this.dataset.armed){ this.dataset.armed = 1; this.textContent = "Click again to reset"; return; }
   delete this.dataset.armed; this.textContent = "Reset to defaults";
-  cfg = structuredClone(DEFAULTS); cfg.seen = DEFAULTS.sections.map(s => s.id); cfg.rev = 7; saveCfg(); cfgMsg.textContent = "Defaults restored."; wxCache = {}; renderSettings(); render(); refreshAll();
+  cfg = structuredClone(DEFAULTS); cfg.seen = DEFAULTS.sections.map(s => s.id); cfg.rev = 8; saveCfg(); cfgMsg.textContent = "Defaults restored."; wxCache = {}; renderSettings(); render(); refreshAll();
 };
 
 /* ---------- Top bar ---------- */
