@@ -1,7 +1,23 @@
 {
-  "updated": "2026-12-22T11:41:55Z",
+  "updated": "2026-12-23T11:43:20Z",
   "note": "Written each weekday by the Oracle Federal Market Watch scheduled task. Public facts only: headline, source, date, link, a neutral one-line summary and a topic tag.",
   "items": [
+    {
+      "date": "2026-11-30",
+      "headline": "Hegseth's 'Warrior Pay Modernization' initiative includes cloud-native system and mobile app",
+      "source": "DefenseScoop",
+      "url": "https://defensescoop.com/2026/11/30/hegseth-military-pay-system-modernization-memo/",
+      "summary": "A Nov. 13 memo from Defense Secretary Pete Hegseth directs DFAS to transform the Defense Joint Military Pay System into a cloud-native Joint Warrior Pay System and roll out a mobile pay app.",
+      "tag": "DoD military pay"
+    },
+    {
+      "date": "2026-11-29",
+      "headline": "Next Generation Technology Stack for EBS 12.2 Now Available",
+      "source": "Oracle E-Business Suite Technology blog",
+      "url": "https://blogs.oracle.com/ebstech/next-generation-technology-stack-for-ebs-12-2-now-available",
+      "summary": "Oracle released a new middleware stack for E-Business Suite 12.2 (Fusion Middleware 14c, JDK 17) and says customers on 12.2.7 or later should move production to it by August 31, 2027.",
+      "tag": "Oracle EBS"
+    },
     {
       "date": "2026-12-18",
       "headline": "VA migrates about 3 petabytes of veteran data to Oracle's cloud for EHRM",
