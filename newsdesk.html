@@ -1483,7 +1483,7 @@ function renderNhl(){
   const now = Date.now(), byStart = (a, b) => gStart(a) - gStart(b);
   const last = games.filter(gShown).sort(byStart).pop();
   const held = games.filter(g => gStarted(g) && !gShown(g) && now - gStart(g) < 36 * 3600e3).sort(byStart);
-  const next = games.filter(g => !gStarted(g)).sort(byStart).slice(0, 2);
+  const next = games.filter(g => !gStarted(g)).sort(byStart).slice(0, 3);
   const tool = (label, fn) => h("button", { class: "secref", type: "button", text: label, onclick: fn });
   box.replaceChildren(h("section", { class: "block" },
     h("div", { class: "block-h" },
