@@ -419,7 +419,7 @@ const DEFAULTS = {
     { id: "top", name: "Top Stories", rank: "coverage", exclude: "book review, book-review, cat:books, cat:book reviews, /books/, review:, movie review, tv review, album review, recipe, horoscope, crossword, quiz, /opinion/, op-ed, cat:opinion, cat:commentary, cat:lifestyle, /lifestyle/, cat:entertainment, /entertainment/, /celebrity/, /style/, /food/, /travel/, gift guide, best gifts, /deals/, /shopping/, sponsored", sources: [
       { name: "The Hill", url: "https://thehill.com/feed/", lean: "C", rater: "AllSides" },
       { name: "NewsNation", url: "https://www.newsnationnow.com/feed/", lean: "C", rater: "AllSides" },
-      { name: "Straight Arrow News", url: "https://san.com/feed/", lean: "C", rater: "AllSides" },
+      { name: "Straight Arrow News", url: "https://san.com/feed/", lean: "C", rater: "AllSides", save: true },
       { name: "NPR", url: "https://feeds.npr.org/1001/rss.xml", lean: "LL", rater: "AllSides" },
       { name: "CBS News", url: "https://www.cbsnews.com/latest/rss/main", lean: "LL", rater: "AllSides" },
       { name: "Washington Examiner", url: "https://www.washingtonexaminer.com/feed/", lean: "LR", rater: "AllSides" },
@@ -447,15 +447,15 @@ const DEFAULTS = {
     ]},
     { id: "loudoun", name: "Loudoun Local", boost: "South Riding", sources: [
       { name: "South Riding in the news", url: "https://news.google.com/rss/search?q=%22South%20Riding%22%20(Loudoun%20OR%20Virginia%20OR%20Chantilly)%20-site%3Awashingtonpost.com&hl=en-US&gl=US&ceid=US:en", lean: "NR", priority: true },
-      { name: "Loudoun Now", url: "https://www.loudounnow.com/feed/", lean: "NR" },
-      { name: "WTOP · Loudoun", url: "https://wtop.com/local/virginia/loudoun-county/feed/", lean: "NR" },
+      { name: "Loudoun Now", url: "https://www.loudounnow.com/feed/", lean: "NR", save: true },
+      { name: "WTOP · Loudoun", url: "https://wtop.com/local/virginia/loudoun-county/feed/", lean: "NR", save: true },
       { name: "Loudoun County Government", url: "https://www.loudoun.gov/RSSFeed.aspx?ModID=1&CID=All-newsflash.xml", lean: "NR" },
       { name: "Loudoun County in the news", url: "https://news.google.com/rss/search?q=%22Loudoun%20County%22%20-site%3Awashingtonpost.com&hl=en-US&gl=US&ceid=US:en", lean: "NR", limit: 10 }
     ]},
     { id: "canada", name: "Canada", sources: [
       { name: "CBC News", url: "https://www.cbc.ca/webfeed/rss/rss-canada", lean: "LL", rater: "AllSides" },
       { name: "Global News", url: "https://globalnews.ca/canada/feed/", lean: "LL", rater: "AllSides" },
-      { name: "CTV News", url: "https://www.ctvnews.ca/rss/ctvnews-ca-canada-public-rss-1.822284", lean: "NR" },
+      { name: "CTV News", url: "https://www.ctvnews.ca/rss/ctvnews-ca-canada-public-rss-1.822284", lean: "NR", save: true },
       { name: "Juno News", url: "https://www.junonews.com/feed", lean: "R", rater: "MBFC (as True North)" }
     ]},
     { id: "ev", name: "Tesla & EVs", sources: [
@@ -499,7 +499,7 @@ const DEFAULTS = {
       { name: "The Register", url: "https://www.theregister.com/headlines.atom", lean: "NR" }
     ]},
     { id: "sports", name: "Sports", boost: "Canadiens, Habs", sources: [
-      { name: "Eyes On The Prize · Habs", url: "https://www.eyesontheprize.com/rss/current.xml", lean: "NR", priority: true },
+      { name: "Eyes On The Prize · Habs", url: "https://www.eyesontheprize.com/rss/current.xml", lean: "NR", priority: true, save: true },
       { name: "All Habs", url: "https://www.allhabs.net/feed/", lean: "NR", priority: true },
       { name: "The Athletic · Canadiens", url: "https://www.nytimes.com/athletic/rss/nhl/canadiens/", lean: "NR", priority: true, since: 3 },
       { name: "The Athletic · NHL", url: "https://www.nytimes.com/athletic/rss/nhl/", lean: "NR", since: 3 },
@@ -508,7 +508,7 @@ const DEFAULTS = {
       { name: "ESPN · NFL", url: "https://www.espn.com/espn/rss/nfl/news", lean: "NR", match: "Commanders" },
       { name: "CBS Sports · NFL", url: "https://www.cbssports.com/rss/headlines/nfl/", lean: "NR", match: "Commanders" },
       { name: "The Athletic · Commanders", url: "https://www.nytimes.com/athletic/rss/nfl/commanders/", lean: "NR", limit: 4, since: 3 },
-      { name: "Commanders Wire", url: "https://commanderswire.usatoday.com/feed/", lean: "NR", limit: 2 },
+      { name: "Commanders Wire", url: "https://commanderswire.usatoday.com/feed/", lean: "NR", limit: 2, save: true },
       { name: "Hogs Haven · Commanders", url: "https://www.hogshaven.com/rss/current.xml", lean: "NR", limit: 2 }
     ]},
     { id: "world", name: "World", sources: [
@@ -611,8 +611,12 @@ async function fetchWithTimeout(url, ms){
 // Google News turns away the free relays (HTTP 429), so the repo's data job saves those feeds next to the page
 // as feeds/<id>.json; the id is an FNV-1a hash of the feed address (same function in .github/scripts/feeds-fetch.mjs).
 const feedId = url => { let h = 0x811c9dc5; for (let i = 0; i < url.length; i++){ h ^= url.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16).padStart(8, "0"); };
+let savedFeeds = new Set();   // feed addresses the data job keeps copies of (feeds/index.json)
+async function loadSavedIndex(){
+  try { const r = await fetch("feeds/index.json?t=" + Math.floor(Date.now() / 60000), { cache: "no-store" }); if (r.ok) savedFeeds = new Set((await r.json()).urls || []); } catch {}
+}
 async function loadFeed(src){
-  if (/^https:\/\/news\.google\.com\/rss\//.test(src.url)){
+  if (savedFeeds.has(src.url) || /^https:\/\/news\.google\.com\/rss\//.test(src.url)){
     try {
       const r = await fetch("feeds/" + feedId(src.url) + ".json?t=" + Math.floor(Date.now() / 60000), { cache: "no-store" });
       if (r.ok){ const j = await r.json(); if (j.items && j.items.length) return j.items; }
@@ -691,6 +695,7 @@ function parseJson(text){
 let busy = false;
 async function refreshAll(){
   if (busy) return; busy = true; renderStatus();
+  await loadSavedIndex();
   const all = cfg.sections.flatMap(s => s.sources.filter(x => x.on !== false));
   let i = 0;
   const worker = async () => {
