@@ -58,7 +58,10 @@ for (const url of urls){
       if (!items.length) throw new Error("no items");
       await writeFile(`${OUT}/${file}`, JSON.stringify({ url, items }));
       ok++; break;
-    } catch (e){ console.log("retry", url.slice(0, 80), e.message); }   // after the last try, the previous copy stays
+    } catch (e){
+      console.log("retry", url.slice(0, 80), e.message);   // after the last try, the previous copy stays
+      if (!google.includes(url) && !/HTTP 429/.test(e.message)) break;   // other sites: only a rate limit is worth waiting for
+    }
   }
   await sleep(google.includes(url) ? 4000 : 500);
 }
