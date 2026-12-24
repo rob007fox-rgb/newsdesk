@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-23T11:43:20Z",
+  "updated": "2026-12-24T11:43:06Z",
   "note": "Written each weekday by the Oracle Federal Market Watch scheduled task. Public facts only: headline, source, date, link, a neutral one-line summary and a topic tag.",
   "items": [
     {
@@ -65,14 +65,6 @@
       "url": "https://news.sap.com/2026/12/systems-mission-usda-takes-on-generational-challenge/",
       "summary": "SAP said USDA chose SAP as the technology foundation for modernizing National Finance Center payroll, a project funded by the Technology Modernization Fund.",
       "tag": "USDA NFC payroll"
-    },
-    {
-      "date": "2026-11-23",
-      "headline": "OPM moving into testing phase of HR IT modernization initiative",
-      "source": "Federal News Network",
-      "url": "https://federalnewsnetwork.com/it-modernization/2026/11/opm-moving-into-testing-phase-of-hr-it-modernization-initiative/",
-      "summary": "OPM said its governmentwide Core HCM effort has entered testing, including payroll integration testing with federal payroll providers.",
-      "tag": "OPM HR 2.0"
     }
   ]
 }
