@@ -72,8 +72,8 @@ async function decodeNew(id){
   if (!/^https?:\/\//.test(url) || /news\.google\.com/.test(url)) throw new Error("no url");
   return url;
 }
-let resolvedNow = 0, lookups = 0;
-const MAX_LOOKUPS = 150;   // per run, so a backlog clears over a few runs without hammering Google
+let resolvedNow = 0, lookups = 0, misses = 0;
+const MAX_LOOKUPS = 40;   // per run: Google starts refusing after a burst, so a backlog clears over several runs
 async function resolveLinks(items){
   for (const it of items){
     const id = articleId(it.link); if (!id) continue;
@@ -81,7 +81,7 @@ async function resolveLinks(items){
     let url = decodeOld(id);
     if (!url && lookups < MAX_LOOKUPS){
       lookups++;
-      try { url = await decodeNew(id); } catch (e){ if (/HTTP 429/.test(e.message)) lookups = MAX_LOOKUPS; }
+      try { url = await decodeNew(id); misses = 0; } catch (e){ if (/HTTP 429/.test(e.message) || ++misses >= 4) lookups = MAX_LOOKUPS; }   // refused: stop until next run
       await sleep(1200);
     }
     if (url){ links[id] = url; it.link = url; resolvedNow++; }
