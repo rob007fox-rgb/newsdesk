@@ -73,7 +73,7 @@ async function decodeNew(id){
   return url;
 }
 let resolvedNow = 0, lookups = 0;
-const MAX_LOOKUPS = 60;   // per run, so a backlog clears over a few runs without hammering Google
+const MAX_LOOKUPS = 150;   // per run, so a backlog clears over a few runs without hammering Google
 async function resolveLinks(items){
   for (const it of items){
     const id = articleId(it.link); if (!id) continue;
