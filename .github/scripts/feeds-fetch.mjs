@@ -4,6 +4,7 @@
 // The file name is an FNV-1a hash of the feed address; newsdesk.html computes the same hash.
 import { readFile, writeFile, readdir, rm, mkdir } from "node:fs/promises";
 const OUT = "feeds";
+const sleep = ms => new Promise(s => setTimeout(s, ms));
 export const feedId = url => { let h = 0x811c9dc5; for (let i = 0; i < url.length; i++){ h ^= url.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16).padStart(8, "0"); };
 const decode = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
   .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
@@ -37,13 +38,61 @@ function parse(xml){
     return { title, link: pick(it, "link"), desc: "", img: "", t: Date.parse(pick(it, "pubDate")) || 0, via, viaUrl, cats: [] };
   }).filter(i => i.title && /^https?:\/\//.test(i.link));
 }
+// Google News items link to news.google.com/rss/articles/<id>, which only redirects to the publisher and
+// sometimes shows Google's "unusual traffic" page instead. Resolve each to the publisher's own address once,
+// keep the answers in feeds/links.json, and reuse them on later runs.
+const LINKS = `${OUT}/links.json`;
+let links = {};
+try { links = JSON.parse(await readFile(LINKS, "utf8")); } catch {}
+const articleId = link => { const m = link.match(/^https:\/\/news\.google\.com\/(?:rss\/)?articles\/([^?#/]+)/); return m ? m[1] : ""; };
+const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+// Older ids carry the address inside the base64 text itself.
+function decodeOld(id){
+  try {
+    const bin = Buffer.from(id.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("latin1");
+    const m = bin.match(/https?:\/\/[\x21-\x7e]+/);
+    if (m && !/news\.google\.com/.test(m[0])) return m[0].replace(/[\x00-\x20\x7f-\xff].*$/, "");
+  } catch {}
+  return "";
+}
+// Newer ids need Google's own lookup: read the article page's signature and timestamp, then ask batchexecute.
+async function decodeNew(id){
+  const page = await fetch(`https://news.google.com/rss/articles/${id}`, { headers: { "user-agent": UA } });
+  if (!page.ok) throw new Error("HTTP " + page.status);
+  const h = await page.text();
+  const sg = (h.match(/data-n-a-sg="([^"]+)"/) || [])[1], ts = (h.match(/data-n-a-ts="([^"]+)"/) || [])[1];
+  if (!sg || !ts) throw new Error("no signature");
+  const inner = JSON.stringify(["garturlreq", [["X", "X", ["X", "X"], null, null, 1, 1, "US:en", null, 1, null, null, null, null, null, 0, 1], "X", "X", 1, [1, 1, 1], 1, 1, null, 0, 0, null, 0], id, Number(ts), sg]);
+  const body = "f.req=" + encodeURIComponent(JSON.stringify([[["Fbv4je", inner, null, "generic"]]]));
+  const r = await fetch("https://news.google.com/_/DotsSplashUi/data/batchexecute", { method: "POST", headers: { "user-agent": UA, "content-type": "application/x-www-form-urlencoded;charset=UTF-8" }, body });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const out = await r.text();
+  const chunk = out.split("\n\n")[1];
+  const url = JSON.parse(JSON.parse(chunk)[0][2])[1];
+  if (!/^https?:\/\//.test(url) || /news\.google\.com/.test(url)) throw new Error("no url");
+  return url;
+}
+let resolvedNow = 0, lookups = 0;
+const MAX_LOOKUPS = 60;   // per run, so a backlog clears over a few runs without hammering Google
+async function resolveLinks(items){
+  for (const it of items){
+    const id = articleId(it.link); if (!id) continue;
+    if (links[id]){ it.link = links[id]; continue; }
+    let url = decodeOld(id);
+    if (!url && lookups < MAX_LOOKUPS){
+      lookups++;
+      try { url = await decodeNew(id); } catch (e){ if (/HTTP 429/.test(e.message)) lookups = MAX_LOOKUPS; }
+      await sleep(1200);
+    }
+    if (url){ links[id] = url; it.link = url; resolvedNow++; }
+  }
+}
 const html = await readFile("newsdesk.html", "utf8");
 const google = [...new Set([...html.matchAll(/url: "(https:\/\/news\.google\.com\/rss\/[^"]+)"/g)].map(m => m[1]))];
 const marked = [...new Set([...html.matchAll(/url: "([^"]+)"[^}\n]*\bsave: true\b/g)].map(m => m[1]))].filter(u => !google.includes(u));
 const urls = [...google, ...marked];
 await mkdir(OUT, { recursive: true });
 const keep = new Set(); let ok = 0;
-const sleep = ms => new Promise(s => setTimeout(s, ms));
 const have = new Set(await readdir(OUT));
 urls.sort((a, b) => have.has(feedId(a) + ".json") - have.has(feedId(b) + ".json"));   // feeds with no saved copy go first
 for (const url of urls){
@@ -56,6 +105,7 @@ for (const url of urls){
       const body = await r.text();
       const items = google.includes(url) ? parse(body) : parseAny(body);
       if (!items.length) throw new Error("no items");
+      if (google.includes(url)) await resolveLinks(items);
       await writeFile(`${OUT}/${file}`, JSON.stringify({ url, items }));
       ok++; break;
     } catch (e){
@@ -65,8 +115,16 @@ for (const url of urls){
   }
   await sleep(google.includes(url) ? 4000 : 500);
 }
-keep.add("index.json");
+keep.add("index.json"); keep.add("links.json");
+// Keep only answers for articles still in some saved feed, so links.json stays small.
+const live = new Set();
+for (const f of await readdir(OUT)){
+  if (!/^[0-9a-f]{8}\.json$/.test(f) || !keep.has(f)) continue;
+  try { for (const it of JSON.parse(await readFile(`${OUT}/${f}`, "utf8")).items || []){ for (const [id, u] of Object.entries(links)) if (u === it.link) live.add(id); } } catch {}
+}
+for (const id of Object.keys(links)) if (!live.has(id)) delete links[id];
+await writeFile(LINKS, JSON.stringify(links));
 for (const f of await readdir(OUT)) if (!keep.has(f)) await rm(`${OUT}/${f}`);
 const saved = new Set(await readdir(OUT));
 await writeFile(`${OUT}/index.json`, JSON.stringify({ urls: urls.filter(u => saved.has(feedId(u) + ".json")) }));
-console.log(`saved ${ok} of ${urls.length} feeds (${google.length} Google News, ${marked.length} marked)`);
+console.log(`saved ${ok} of ${urls.length} feeds (${google.length} Google News, ${marked.length} marked); resolved ${resolvedNow} new article links (${lookups} lookups), ${Object.keys(links).length} known`);

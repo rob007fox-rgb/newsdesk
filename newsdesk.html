@@ -632,15 +632,25 @@ let savedFeeds = new Set();   // feed addresses the data job keeps copies of (fe
 async function loadSavedIndex(){
   try { const r = await fetch("feeds/index.json?t=" + Math.floor(Date.now() / 60000), { cache: "no-store" }); if (r.ok) savedFeeds = new Set((await r.json()).urls || []); } catch {}
 }
+// A Google News link that the data job couldn't resolve yet goes to a DuckDuckGo "first result" search for the
+// headline on the outlet's site, so a tap never lands on Google's "unusual traffic" page.
+function publisherLink(it){
+  if (!/^https:\/\/news\.google\.com\//.test(it.link || "")) return it;
+  let site = ""; try { site = new URL(it.viaUrl).hostname.replace(/^www\./, ""); } catch {}
+  return { ...it, link: "https://duckduckgo.com/?q=" + encodeURIComponent("\\" + it.title + (site ? " site:" + site : "")) };
+}
 async function loadFeed(src){
-  if (savedFeeds.has(src.url) || /^https:\/\/news\.google\.com\/rss\//.test(src.url)){
+  const isGoogle = /^https:\/\/news\.google\.com\/rss\//.test(src.url);
+  if (savedFeeds.has(src.url) || isGoogle){
     try {
       const r = await fetch("feeds/" + feedId(src.url) + ".json?t=" + Math.floor(Date.now() / 60000), { cache: "no-store" });
-      if (r.ok){ const j = await r.json(); if (j.items && j.items.length) return j.items; }
+      if (r.ok){ const j = await r.json(); if (j.items && j.items.length) return j.items.map(publisherLink); }
     } catch {}
   }
-  const start = method[src.url] ?? 0;
-  const order = [start, ...METHODS.map((_, i) => i).filter(i => i !== start)];
+  // Never ask Google News straight from this device: repeated automatic requests from your own connection
+  // are what make Google show its "unusual traffic" page when you open a story.
+  const start = method[src.url] ?? (isGoogle ? 1 : 0);
+  const order = [start, ...METHODS.map((_, i) => i).filter(i => i !== start)].filter(i => !(isGoogle && i === 0));
   let lastErr = "";
   for (const i of order){
     const m = METHODS[i];
@@ -649,7 +659,7 @@ async function loadFeed(src){
       const items = m.json ? parseJson(text) : parseXml(text);
       if (!items.length) throw new Error("no stories found");
       method[src.url] = i;
-      return items;
+      return isGoogle ? items.map(publisherLink) : items;
     } catch (e){ lastErr = e.name === "AbortError" ? "timed out" : (e.message || "failed"); }
   }
   throw new Error(lastErr || "could not load");
