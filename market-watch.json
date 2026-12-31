@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-30T11:43:43Z",
+  "updated": "2026-12-31T11:42:43Z",
   "note": "Written each weekday by the Oracle Federal Market Watch scheduled task. Public facts only: headline, source, date, link, a neutral one-line summary and a topic tag.",
   "items": [
     {
@@ -25,14 +25,6 @@
       "url": "https://govtribe.com/opportunity/federal-contract-opportunity/bes-cso-call-0004-milpds-afipps-code-and-configuration-removal-fa873427rr002",
       "summary": "The Air Force Life Cycle Management Center issued a call to remove dormant AFIPPS payroll code and configuration from the Military Personnel Data System and restore its Oracle EBS Payroll module to baseline, with responses due December 30, 2026.",
       "tag": "Air Force Oracle EBS"
-    },
-    {
-      "date": "2026-11-30",
-      "headline": "Hegseth's 'Warrior Pay Modernization' initiative includes cloud-native system and mobile app",
-      "source": "DefenseScoop",
-      "url": "https://defensescoop.com/2026/11/30/hegseth-military-pay-system-modernization-memo/",
-      "summary": "A Nov. 13 memo from Defense Secretary Pete Hegseth directs DFAS to transform the Defense Joint Military Pay System into a cloud-native Joint Warrior Pay System and roll out a mobile pay app.",
-      "tag": "DoD military pay"
     },
     {
       "date": "2026-12-18",
